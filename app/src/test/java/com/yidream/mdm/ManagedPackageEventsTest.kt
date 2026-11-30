@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [26, 34])
 class ManagedPackageEventsTest {
     @Test fun deviceOwnerReceivesPackageEventsAtRuntimeAndReleasesReceiverWhenServiceStops() {
-        val app = RuntimeEnvironment.getApplication<android.app.Application>()
+        val app = RuntimeEnvironment.getApplication()
         val owner = DeviceOwnerManager(app)
         shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
         val declaration = app.packageManager.getServiceInfo(ComponentName(app, ManagedDeviceAdminService::class.java), 0)
@@ -33,7 +33,7 @@ class ManagedPackageEventsTest {
     }
 
     @Test fun anUnmanagedInstallationDoesNotRunTheDeviceOwnerMonitor() {
-        val app = RuntimeEnvironment.getApplication<android.app.Application>()
+        val app = RuntimeEnvironment.getApplication()
         val controller = Robolectric.buildService(ManagedDeviceAdminService::class.java).create()
         try {
             assertTrue(shadowOf(app).registeredReceivers.none { it.broadcastReceiver is ManagedPackageChangeReceiver })
