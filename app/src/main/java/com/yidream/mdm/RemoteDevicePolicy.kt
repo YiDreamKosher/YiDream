@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 import java.io.IOException
 import java.net.URI
 import java.security.MessageDigest
@@ -37,16 +38,43 @@ internal data class DevicePolicy(
     val appRequestsEnabled: Boolean = true,
     val siteRequestsEnabled: Boolean = true,
     val webSectionEnabled: Boolean? = null,
-    val appStoreSectionEnabled: Boolean? = null
+    val appStoreSectionEnabled: Boolean? = null,
+    val profileApps: Set<String>? = null,
+    val utilityFamilies: Set<String>? = null,
+    val videoBlocked: Boolean? = null,
+    val videoExceptions: Set<String>? = null,
+    val videoCapablePackages: Set<String> = emptySet(),
+    val videoExceptionUtilityFamilies: Set<String>? = null,
+    val videoDenials: Set<String> = emptySet()
 ) {
     data class SiteAccess(val allowed: Boolean, val expiresAt: Instant? = null)
 
     val webEnabled: Boolean get() = webSectionEnabled ?: (deviceProfile != "mp3")
     val appStoreEnabled: Boolean get() = appStoreSectionEnabled ?: (deviceProfile != "mp3")
     val canRequestSites: Boolean get() = webEnabled && siteRequestsEnabled
+    val effectiveProfileApps: Set<String>? get() = profileApps ?: DeviceAppProfile.packages(deviceProfile)
+    val effectiveUtilityFamilies: Set<String> get() = utilityFamilies
+        ?: if (deviceProfile in setOf("mp3", "qin")) DeviceAppProfile.utilityFamilies else emptySet()
+    val blocksVideo: Boolean get() = videoBlocked ?: (deviceProfile == "mp3")
+    val effectiveVideoExceptions: Set<String> get() = videoExceptions ?: DeviceAppProfile.retainedVideoExceptions
+    val effectiveVideoExceptionUtilityFamilies: Set<String> get() = videoExceptionUtilityFamilies
+        ?: if (deviceProfile == "mp3") effectiveUtilityFamilies else emptySet()
+
+    fun permitsVideoPackage(packageName: String, detectedVideo: Boolean = false, utilityVideoException: Boolean = false): Boolean {
+        val capable = detectedVideo || packageName in DeviceAppProfile.knownVideoPackages || packageName in videoCapablePackages
+        if (packageName in videoDenials && capable) return false
+        return !blocksVideo || packageName in effectiveVideoExceptions || utilityVideoException ||
+            !capable
+    }
 
     fun allowsApp(packageName: String): Boolean =
-        apps[packageName] ?: (DeviceAppProfile.packages(deviceProfile)?.contains(packageName) ?: true)
+        allowsResolvedApp(packageName, officialUtility = false, detectedVideo = false)
+
+    fun allowsResolvedApp(packageName: String, officialUtility: Boolean, detectedVideo: Boolean,
+                          utilityVideoException: Boolean = false): Boolean {
+        if (apps[packageName] == false || !permitsVideoPackage(packageName, detectedVideo, utilityVideoException)) return false
+        return apps[packageName] ?: (effectiveProfileApps?.let { packageName in it || officialUtility } ?: true)
+    }
 
     private var timeAtFetch = Instant.now()
     private var fetchElapsed = SystemClock.elapsedRealtime()
@@ -76,6 +104,13 @@ internal data class DevicePolicy(
         .apply {
             webSectionEnabled?.let { put("web_enabled", it) }
             appStoreSectionEnabled?.let { put("app_store_enabled", it) }
+            profileApps?.let { put("profile_apps", JSONArray(it.sorted())) }
+            utilityFamilies?.let { put("utility_families", JSONArray(it.sorted())) }
+            videoBlocked?.let { put("video_blocked", it) }
+            videoExceptions?.let { put("video_exceptions", JSONArray(it.sorted())) }
+            put("video_capable_packages", JSONArray(videoCapablePackages.sorted()))
+            videoExceptionUtilityFamilies?.let { put("video_exception_utility_families", JSONArray(it.sorted())) }
+            put("video_denials", JSONArray(videoDenials.sorted()))
         }
 
     fun toBootCache(boot: Int): JSONObject = toJson()
@@ -139,11 +174,35 @@ internal data class DevicePolicy(
             require(profile == null || profile == "mp3" || profile == "qin") { "INVALID_POLICY" }
             fun enabled(key: String): Boolean = if (!value.has(key)) true
                 else value.get(key) as? Boolean ?: error("INVALID_POLICY")
-            return DevicePolicy(revision, rules("apps", 100, ::validPackageName),
+            fun packageSet(key: String, limit: Int = 100): Set<String> {
+                if (!value.has(key)) return emptySet()
+                val list = value.get(key) as? JSONArray ?: error("INVALID_POLICY")
+                require(list.length() <= limit) { "INVALID_POLICY" }
+                val result = (0 until list.length()).map { index ->
+                    (list.get(index) as? String)?.takeIf(::validPackageName) ?: error("INVALID_POLICY")
+                }
+                require(result.distinct().size == result.size) { "INVALID_POLICY" }
+                return result.toSet()
+            }
+            fun families(key: String): Set<String>? = if (value.isNull(key)) null else {
+                val list = value.get(key) as? JSONArray ?: error("INVALID_POLICY")
+                require(list.length() <= DeviceAppProfile.utilityFamilies.size) { "INVALID_POLICY" }
+                val families = (0 until list.length()).map { list.get(it) as? String ?: error("INVALID_POLICY") }
+                require(families.distinct().size == families.size && families.all { it in DeviceAppProfile.utilityFamilies })
+                families.toSet()
+            }
+            val utilities = families("utility_families")
+            return DevicePolicy(revision, rules("apps", if (value.isNull("profile_apps")) 100 else 200, ::validPackageName),
                 rules("sites", 200, ::validHost), temporarySites, profile,
                 enabled("app_requests_enabled"), enabled("site_requests_enabled"),
                 if (value.has("web_enabled")) enabled("web_enabled") else null,
-                if (value.has("app_store_enabled")) enabled("app_store_enabled") else null).apply {
+                if (value.has("app_store_enabled")) enabled("app_store_enabled") else null,
+                if (value.isNull("profile_apps")) null else packageSet("profile_apps"),
+                utilities,
+                if (value.has("video_blocked")) enabled("video_blocked") else null,
+                if (value.has("video_exceptions")) packageSet("video_exceptions") else null,
+                packageSet("video_capable_packages", 200), families("video_exception_utility_families"),
+                packageSet("video_denials")).apply {
                 timeAtFetch = serverTime
                 fetchElapsed = elapsedAtFetch
             }
@@ -258,6 +317,21 @@ internal object RemoteDevicePolicy {
 
     suspend fun sync(context: Context, renewSession: Boolean = false): PolicySync = withContext(Dispatchers.IO) {
         mutex.withLock { synchronize(context, renewSession) }
+    }
+
+    /** A newly installed package must meet the last approved rules even while offline. */
+    suspend fun enforceLocal(context: Context): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val service = MdmService(context)
+            val device = service.deviceCredential() ?: return@withLock false
+            val owner = DeviceOwnerManager(context)
+            val rules = current(context) ?: return@withLock false
+            if (!owner.isDeviceOwner()) return@withLock false
+            owner.applyRemoteAppPolicy(rules) {
+                currentCoroutineContext().ensureActive()
+                check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
+            }
+        }
     }
 
     private suspend fun synchronize(context: Context, renewSession: Boolean): PolicySync {

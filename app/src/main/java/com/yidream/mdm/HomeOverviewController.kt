@@ -42,7 +42,7 @@ internal class HomeOverviewController(private val activity: AppCompatActivity) {
     }
 
     private fun permitted(name: String, policy: DevicePolicy): Boolean =
-        name != activity.packageName && DevicePolicy.validPackageName(name) && policy.allowsApp(name) &&
+        name != activity.packageName && DevicePolicy.validPackageName(name) && owner.isAppAllowedByPolicy(name, policy) &&
             !owner.isInstallationChannel(name) && !owner.isAppBlocked(name)
 
     private fun app(row: LinearLayout, info: ResolveInfo) {

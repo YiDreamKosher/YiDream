@@ -4,7 +4,7 @@ import android.view.View
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.AppCompatButton
+import com.google.android.material.button.MaterialButton
 
 /** One settings destination at a time; all navigation stays behind MainActivity's account gate. */
 internal class SettingsMenuController(private val activity: AppCompatActivity, private val onUpdatesOpened: () -> Unit) {
@@ -23,9 +23,8 @@ internal class SettingsMenuController(private val activity: AppCompatActivity, p
 
     fun bind(restored: String? = null) {
         destinations.forEach { (key, destination) -> activity.findViewById<View>(destination.row).setOnClickListener { open(key) } }
-        activity.findViewById<AppCompatButton>(R.id.settingsBack).apply {
-            backgroundTintList = null
-            supportBackgroundTintList = null
+        activity.findViewById<MaterialButton>(R.id.settingsBack).apply {
+            MaterialUi.styleButton(this, MaterialUi.ButtonKind.TEXT)
             setOnClickListener { back() }
         }
         open(restored)

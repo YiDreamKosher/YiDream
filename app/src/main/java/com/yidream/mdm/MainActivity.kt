@@ -1,6 +1,6 @@
 package com.yidream.mdm
 
-import android.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -149,14 +149,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
         listOf(R.id.accountCopyDeviceId, R.id.accountSettingsWhatsApp, R.id.accountLogout).forEach { id ->
-            findViewById<androidx.appcompat.widget.AppCompatButton>(id).apply {
-                backgroundTintList = null
-                supportBackgroundTintList = null
-            }
+            MaterialUi.styleButton(findViewById(id),
+                if (id == R.id.accountLogout) MaterialUi.ButtonKind.DANGER else MaterialUi.ButtonKind.TONAL)
         }
         findViewById<View>(R.id.accountSettingsWhatsApp).setOnClickListener { AccountGateController.openWhatsApp(this) }
         findViewById<View>(R.id.accountLogout).setOnClickListener {
-            AlertDialog.Builder(this).setTitle(R.string.account_logout).setMessage(R.string.account_logout_note)
+            MaterialAlertDialogBuilder(this).setTitle(R.string.account_logout).setMessage(R.string.account_logout_note)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.account_logout) { _, _ ->
                     portal.pauseStoreUpdates()
@@ -297,12 +295,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupQuickSettingsLaunch() {
         val launch = QuickSettingsLaunch(this)
-        val button = findViewById<androidx.appcompat.widget.AppCompatButton>(R.id.quickSettingsLauncher)
+        val button = findViewById<com.google.android.material.button.MaterialButton>(R.id.quickSettingsLauncher)
         fun refresh() {
             button.setText(if (launch.launcherHidden) R.string.quick_settings_restore else R.string.quick_settings_hide)
         }
-        button.backgroundTintList = null
-        button.supportBackgroundTintList = null
+        MaterialUi.styleButton(button)
         refresh()
         button.setOnClickListener {
             if (launch.launcherHidden) {
@@ -332,14 +329,14 @@ class MainActivity : AppCompatActivity() {
             ?: resources.configuration.locales[0].language
         val selected = when (currentLanguage) { "iw" -> "he"; "ji" -> "yi"; else -> currentLanguage }
         options.forEach { (tag, label) ->
-            row.addView(androidx.appcompat.widget.AppCompatRadioButton(this).apply {
+            row.addView(com.google.android.material.radiobutton.MaterialRadioButton(this).apply {
                 text = label
                 textSize = 16f
                 isChecked = tag == selected
                 minHeight = (52 * resources.displayMetrics.density).toInt()
                 setPadding((8 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt(), 0)
                 setTextColor(getColor(R.color.accent_navy))
-                buttonTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.accent_blue))
+                setUseMaterialThemeColors(true)
                 contentDescription = label
                 setOnClickListener { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
             }, LinearLayout.LayoutParams(-1, -2))
@@ -455,7 +452,7 @@ class MainActivity : AppCompatActivity() {
         }
         boxes.first().requestFocus()
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.unlock_dialog_title))
             .setMessage(getString(R.string.unlock_dialog_message))
             .setView(view)

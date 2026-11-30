@@ -62,6 +62,13 @@
       </intent-filter>
     </receiver>
     <receiver android:name=".CatalogInstallResultReceiver" android:exported="false" />
+    <receiver android:name=".ManagedPackageChangeReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.PACKAGE_ADDED" />
+        <action android:name="android.intent.action.PACKAGE_REPLACED" />
+        <data android:scheme="package" />
+      </intent-filter>
+    </receiver>
   </application>
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 </manifest>

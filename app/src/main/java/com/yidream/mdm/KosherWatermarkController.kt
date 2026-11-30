@@ -7,7 +7,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.AppCompatButton
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 
@@ -43,16 +42,12 @@ internal class KosherWatermarkController(private val activity: AppCompatActivity
             textSize = 13f
             setTextColor(activity.getColor(R.color.text_secondary))
         }
-        fun button(idValue: Int, label: Int) = AppCompatButton(activity).apply {
+        fun button(idValue: Int, label: Int) = MaterialUi.button(activity).apply {
             id = idValue
             setText(label)
             isAllCaps = false
             textSize = 14f
             minHeight = dp(48)
-            setTextColor(activity.getColor(R.color.accent_blue))
-            setBackgroundResource(R.drawable.ui_secondary_button)
-            backgroundTintList = null
-            supportBackgroundTintList = null
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
         }
         val configure = button(R.id.kosherWatermarkConfigure, R.string.kosher_wallpaper_configure)

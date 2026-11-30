@@ -1,0 +1,28 @@
+<resources>
+    <color name="accent_blue">#A8C7FA</color>
+    <color name="on_primary">#062E6F</color>
+    <color name="accent_blue_soft">#0842A0</color>
+    <color name="accent_navy">#E3E3E3</color>
+    <color name="accent_navy_dark">#D3E3FD</color>
+    <color name="bg_grouped">#111318</color>
+    <color name="surface_card">#1B1D23</color>
+    <color name="surface_high">#292C33</color>
+    <color name="secondary_container">#334863</color>
+    <color name="on_secondary_container">#D3E3FD</color>
+    <color name="text_primary">#E3E3E3</color>
+    <color name="text_secondary">#C4C7C5</color>
+    <color name="text_tertiary">#8E918F</color>
+    <color name="divider">#444746</color>
+    <color name="outline">#8E918F</color>
+    <color name="status_success_bg">#0F5223</color>
+    <color name="status_success_text">#C4EED0</color>
+    <color name="status_warning_bg">#5F4100</color>
+    <color name="status_warning_text">#FFDEA6</color>
+    <color name="danger">#F2B8B5</color>
+    <color name="error_container">#8C1D18</color>
+    <color name="on_error_container">#F9DEDC</color>
+    <color name="disabled_container">#303238</color>
+    <color name="disabled_content">#8E918F</color>
+    <color name="material_ripple">#33A8C7FA</color>
+    <color name="system_navigation_bar">@color/bg_grouped</color>
+</resources>

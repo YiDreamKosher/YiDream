@@ -1,0 +1,6 @@
+<resources>
+    <dimen name="page_spacing">16dp</dimen>
+    <dimen name="screen_title_size">24sp</dimen>
+    <dimen name="tab_label_size">11sp</dimen>
+    <dimen name="app_bar_height">48dp</dimen>
+</resources>

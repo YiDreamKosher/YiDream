@@ -1,0 +1,114 @@
+package com.yidream.mdm
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.graphics.ColorUtils
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputLayout
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
+import java.io.File
+
+/** Renders actual native components; no device, network, activation or installation is involved. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "fr-w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+class MaterialUiPreviewTest {
+    private var controller: ActivityController<MainActivity>? = null
+    private val previousNightMode = AppCompatDelegate.getDefaultNightMode()
+
+    @After fun cleanUp() {
+        controller?.pause()?.stop()?.destroy()
+        AppAccountDependencies.factory = { AppAccountService(it) }
+        AppUpdatesDependencies.reset()
+        AppCompatDelegate.setDefaultNightMode(previousNightMode)
+    }
+
+    private fun launch(signedIn: Boolean, dark: Boolean = false, largeFont: Boolean = false): MainActivity {
+        AppCompatDelegate.setDefaultNightMode(if (dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("yidream_device_portal", Context.MODE_PRIVATE).edit().clear().commit()
+        if (largeFont) {
+            val configuration = Configuration(app.resources.configuration).apply { fontScale = 1.4f }
+            @Suppress("DEPRECATION")
+            app.resources.updateConfiguration(configuration, app.resources.displayMetrics)
+        }
+        AppAccountDependencies.factory = { FakeAppAccountClient(savedSession = signedIn) }
+        AppUpdatesDependencies.factory = { OfflineAppUpdateFixture }
+        val built = Robolectric.buildActivity(MainActivity::class.java).create().start().resume().visible()
+        controller = built
+        shadowOf(Looper.getMainLooper()).idle()
+        return built.get()
+    }
+
+    @Test fun nativeOutlinedCodeFieldAndButtonsKeepTheUnauthenticatedGateClosed() {
+        val activity = launch(signedIn = false)
+        assertNull(activity.findViewById<View>(R.id.pageHome))
+        val code = activity.findViewById<EditText>(R.id.accountCode)
+        assertTrue(code.parent.parent is TextInputLayout)
+        val activate = activity.findViewById<MaterialButton>(R.id.accountContinue)
+        assertTrue(activate.hasOnClickListeners())
+        assertTrue(activity.findViewById<MaterialButton>(R.id.accountWhatsApp).hasOnClickListeners())
+        capture(activity, "material-account", 360, 800)
+    }
+
+    @Test fun darkSchemeRetainsReadableNativeActionsAndDisabledStates() {
+        val activity = launch(signedIn = false, dark = true)
+        assertTrue(ColorUtils.calculateLuminance(activity.getColor(R.color.bg_grouped)) < 0.1)
+        val button = activity.findViewById<MaterialButton>(R.id.accountContinue)
+        val enabledFill = requireNotNull(button.backgroundTintList).getColorForState(button.drawableState, 0)
+        assertTrue(ColorUtils.calculateContrast(button.currentTextColor, enabledFill) >= 4.5)
+        button.isEnabled = false
+        assertFalse(button.isEnabled)
+        assertNotEquals(enabledFill, requireNotNull(button.backgroundTintList).getColorForState(button.drawableState, 0))
+        capture(activity, "material-account-dark", 360, 800)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w240dp-h320dp-mdpi")
+    fun compactLargeFontWorkspaceKeepsTopNavigationAndSettingsReachable() {
+        val activity = launch(signedIn = true, largeFont = true)
+        assertNotNull(activity.findViewById<MaterialToolbar>(R.id.workspaceToolbar))
+        listOf(R.id.tabHomeLabel, R.id.tabStoreLabel, R.id.tabSitesLabel, R.id.tabSettingsLabel)
+            .forEach { assertEquals(1, activity.findViewById<TextView>(it).maxLines) }
+        assertTrue(activity.findViewById<View>(R.id.tabSettings).performClick())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.pageSettings).visibility)
+        assertTrue(activity.findViewById<View>(R.id.settingsOpenLanguage).performClick())
+        assertNotNull(activity.findViewById<View>(R.id.languageRow))
+        assertFalse(MdmService(activity).paired)
+        capture(activity, "material-small-large-font", 240, 320)
+    }
+
+    private fun capture(activity: MainActivity, name: String, width: Int, height: Int) {
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, width, height)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        val directory = File(requireNotNull(System.getProperty("yidream.uiPreviewDir"))).apply { mkdirs() }
+        File(directory, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+}

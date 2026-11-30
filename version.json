@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "v6.5.0",
+  "versionCode": 27,
+  "versionName": "v6.6.0",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Fixed top tabs with swipe navigation, an overview of installed approved apps, clearer settings and a language list. MP3 hides Sites and App Store by default; an administrator can reopen either section for a device. Updates remain accessible when the store is hidden. Optional Kosher home wallpaper with preview, plus Quick Settings access when the launcher icon is hidden."
+  "changelog": "Native Material 3 design with light and dark themes, compact screens and accessible controls. Owner-editable MP3 and Qin app lists, per-device exceptions and video-app controls. MP3 keeps the twelve selected apps plus Phone and SMS; other nonessential user apps are hidden while the filter is active. The selected music apps receive Android-grantable runtime permissions when authorized. Account gates, signed updates and USB preparation safeguards remain enforced."
 }

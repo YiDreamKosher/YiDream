@@ -82,15 +82,14 @@ class AccountGateTest {
         assertFalse(activity.findViewById<Button>(R.id.accountContinue).text.isBlank())
         val selected = activity.findViewById<AppCompatButton>(R.id.accountContinue)
         val help = activity.findViewById<AppCompatButton>(R.id.accountWhatsApp)
-        assertNull("Theme tint must not override the activation button", selected.supportBackgroundTintList)
-        assertNull("Theme tint must not turn WhatsApp blue behind blue text", help.supportBackgroundTintList)
-        assertNull(help.backgroundTintList)
-        assertEquals(activity.getColor(R.color.white), selected.currentTextColor)
-        assertEquals(activity.getColor(R.color.accent_blue), help.currentTextColor)
+        assertTrue(selected is com.google.android.material.button.MaterialButton)
+        assertTrue(help is com.google.android.material.button.MaterialButton)
+        assertEquals(activity.getColor(R.color.on_primary), selected.currentTextColor)
+        assertEquals(activity.getColor(R.color.on_secondary_container), help.currentTextColor)
         val selectedFill = backgroundColor(selected)
         val helpFill = backgroundColor(help)
         assertEquals(activity.getColor(R.color.accent_blue), selectedFill)
-        assertEquals(activity.getColor(R.color.white), helpFill)
+        assertEquals(activity.getColor(R.color.secondary_container), helpFill)
         assertTrue("Activation text must contrast against its actual drawable", ColorUtils.calculateContrast(selected.currentTextColor, selectedFill) >= 4.5)
         assertTrue("WhatsApp text must contrast against its actual drawable", ColorUtils.calculateContrast(help.currentTextColor, helpFill) >= 4.5)
         capture("account-sign-in")
@@ -289,6 +288,7 @@ class AccountGateTest {
 
     private fun backgroundColor(button: Button): Int {
         val background = requireNotNull(button.background.constantState).newDrawable().mutate()
+        background.state = button.drawableState
         val bitmap = Bitmap.createBitmap(120, 52, Bitmap.Config.ARGB_8888)
         background.setBounds(0, 0, 120, 52)
         background.draw(Canvas(bitmap))

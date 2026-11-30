@@ -1,13 +1,11 @@
 package com.yidream.mdm
 
-import android.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.view.View
 import android.widget.Button
@@ -60,7 +58,7 @@ internal class AdminContactController(
 
     fun bindInformation(information: LinearLayout) {
         action(information, R.id.contactUsageButton, activity.getString(R.string.contact_usage_title), false) {
-            AlertDialog.Builder(activity)
+            MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.contact_usage_title)
                 .setMessage(R.string.contact_usage_body)
                 .setPositiveButton(R.string.contact_close, null)
@@ -81,25 +79,10 @@ internal class AdminContactController(
         }
 
     private fun action(parent: LinearLayout, id: Int, title: String, whatsapp: Boolean, clicked: () -> Unit) {
-        val tint = if (whatsapp) 0xFF177648.toInt() else activity.getColor(R.color.accent_blue)
-        parent.addView(Button(activity).apply {
+        parent.addView(MaterialUi.button(activity,
+            if (whatsapp) MaterialUi.ButtonKind.PRIMARY else MaterialUi.ButtonKind.TONAL).apply {
             this.id = id
             text = title
-            textSize = 14f
-            isAllCaps = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            minWidth = 0
-            minimumWidth = 0
-            minHeight = dp(52)
-            minimumHeight = dp(52)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            backgroundTintList = null
-            background = GradientDrawable().apply {
-                setColor(if (whatsapp) tint else activity.getColor(R.color.accent_blue_soft))
-                cornerRadius = dp(16).toFloat()
-            }
-            setTextColor(if (whatsapp) activity.getColor(R.color.white) else tint)
-            stateListAnimator = null
             setOnClickListener { clicked() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     }
@@ -116,7 +99,7 @@ internal class AdminContactController(
     }
 
     private fun showContactFallback() {
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.contact_unavailable_title)
             .setMessage(activity.getString(R.string.contact_unavailable_body,
                 AdminContactLinks.DISPLAY_PHONE, AdminContactLinks.EMAIL))

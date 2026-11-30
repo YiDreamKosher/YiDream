@@ -1,6 +1,6 @@
 package com.yidream.mdm
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
 import android.os.Looper
@@ -19,7 +19,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr-w320dp-h640dp-xhdpi")
@@ -125,7 +125,7 @@ class SettingsNavigationTest {
         activity.findViewById<View>(R.id.settingsOpenSupport).performClick()
         activity.findViewById<View>(R.id.settingsOpenFilter).performClick()
         activity.findViewById<View>(R.id.rowRemoveFilter).performClick()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog() as? AlertDialog)
         assertNotNull("Removal opens the existing unlock dialog", dialog)
         listOf(R.id.codeBox0, R.id.codeBox1, R.id.codeBox2, R.id.codeBox3, R.id.codeBox4, R.id.codeBox5)
             .forEach { assertNotNull(dialog.findViewById<View>(it)) }

@@ -1,0 +1,150 @@
+package com.yidream.mdm
+
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class EssentialProfilePolicyTest {
+    private val context get() = RuntimeEnvironment.getApplication()
+
+    @Test fun modernProfileAndVideoExceptionsSurviveOfflineCachingAndRespectEmptyOwnerDefaults() {
+        val json = JSONObject("""{"revision":12,"apps":{},"sites":{},"device_profile":"mp3",
+            "profile_apps":["com.example.allowed"],"utility_families":[],"video_blocked":true,
+            "video_exceptions":[],"video_capable_packages":["com.example.allowed"],
+            "video_exception_utility_families":[],"video_denials":[]}""")
+        val blocked = DevicePolicy.parse(json)
+        assertFalse(blocked.allowsApp("com.example.allowed"))
+        assertFalse(blocked.allowsApp("com.jtech.zemer"))
+        val excepted = DevicePolicy.parse(json.put("video_exceptions", JSONArray(listOf("com.example.allowed"))))
+        assertTrue(excepted.allowsApp("com.example.allowed"))
+        val saved = excepted.toBootCache(7)
+        assertEquals(excepted, DevicePolicy.restoreBootCache(saved, 7, saved.getLong("checked_elapsed")))
+        val empty = DevicePolicy.parse(json.put("profile_apps", JSONArray()))
+        assertFalse(empty.allowsApp("com.example.allowed"))
+        assertFalse(empty.allowsApp("com.jtech.zemer"))
+    }
+
+    @Test fun retainedTwelveAreAllowedButAnAppGrantDoesNotSilentlyAllowFilesVideo() {
+        val baseline = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3")
+        for (pkg in listOf("com.jtech.zemer", "fm.jewishmusic.application", "app.tfs.prod", "com.pixel.offlineplayer")) {
+            assertTrue(pkg, baseline.allowsResolvedApp(pkg, false, detectedVideo = true))
+        }
+        val files = "com.google.android.apps.nbu.files"
+        val appOnly = baseline.copy(apps = mapOf(files to true))
+        assertFalse(appOnly.allowsApp(files))
+        assertFalse(baseline.copy(videoExceptions = setOf(files)).allowsApp(files))
+        assertTrue(appOnly.copy(videoExceptions = setOf(files)).allowsApp(files))
+        assertFalse(appOnly.copy(apps = mapOf(files to false), videoExceptions = setOf(files)).allowsApp(files))
+        assertFalse(baseline.allowsApp("it.ncaferra.pixelplayerfree"))
+    }
+
+    @Test fun aVideoDenialOverridesQinAndInheritedExceptionsOnlyWhenVideoCapable() {
+        val policy = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin",
+            videoDenials = setOf("app.tfs.prod", "com.jtech.zemer"))
+        assertFalse(policy.allowsApp("app.tfs.prod"))
+        assertTrue(policy.allowsApp("com.jtech.zemer"))
+        assertFalse(policy.allowsResolvedApp("com.jtech.zemer", false, detectedVideo = true))
+    }
+
+    @Test fun malformedOrUnboundedModernSettingsNeverBroadenTheProfile() {
+        val source = JSONObject("""{"revision":1,"apps":{},"sites":{},"device_profile":"mp3"}""")
+        for (key in listOf("profile_apps", "video_exceptions", "video_denials", "video_capable_packages")) {
+            for (invalid in listOf("all", JSONArray(listOf("bad package")), JSONArray(listOf("com.example.a", "com.example.a")))) {
+                assertTrue(key, runCatching { DevicePolicy.parse(JSONObject(source.toString()).put(key, invalid)) }.isFailure)
+            }
+        }
+        assertTrue(runCatching { DevicePolicy.parse(JSONObject(source.toString()).put("video_blocked", "false")) }.isFailure)
+        assertTrue(runCatching { DevicePolicy.parse(JSONObject(source.toString()).put("utility_families", JSONArray(listOf("browser")))) }.isFailure)
+        assertTrue(runCatching { DevicePolicy.parse(JSONObject(source.toString()).put("video_exception_utility_families", JSONArray(listOf("notes", "notes")))) }.isFailure)
+    }
+
+    @Test fun preAccountUsbUsesTheFreshServerRulesAndIndependentVideoExceptions() {
+        val config = JSONObject("""{"app_profile":"mp3","allowed_packages":["app.tfs.prod"],
+            "video_blocked":true,"video_exceptions":[],"app_overrides":{},"utility_families":[],
+            "video_exception_utility_families":[],"video_denials":[]}""")
+        val closed = requireNotNull(UsbAppProfile.parse(config))
+        assertFalse(closed.allows("app.tfs.prod", mapOf("app.tfs.prod" to true)))
+        val granted = requireNotNull(UsbAppProfile.parse(config.put("video_exceptions", JSONArray(listOf("app.tfs.prod")))))
+        assertTrue(granted.allows("app.tfs.prod", mapOf("app.tfs.prod" to false)))
+        assertFalse(requireNotNull(UsbAppProfile.parse(config.put("video_denials", JSONArray(listOf("app.tfs.prod")))))
+            .allows("app.tfs.prod", emptyMap()))
+        config.put("video_denials", JSONArray()).put("app_overrides", JSONObject().put("app.tfs.prod", false))
+        assertFalse(requireNotNull(UsbAppProfile.parse(config)).allows("app.tfs.prod", mapOf("app.tfs.prod" to true)))
+    }
+
+    @Test fun genuineFirmwareUtilitiesAreAllowedWhileUnlistedSystemFileAppsDisappearAndRestore() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val calculator = "com.vendor.stockcalculator"
+        val falseCalculator = "com.example.claimscalculator"
+        val files = "com.google.android.apps.nbu.files"
+        val external = "com.vendor.alreadyhidden"
+        install(calculator, system = true, category = Intent.CATEGORY_APP_CALCULATOR)
+        install(falseCalculator, category = Intent.CATEGORY_APP_CALCULATOR)
+        install(files, system = true)
+        install(external, system = true)
+        install("com.android.phone", system = true)
+        assertTrue(owner.dpm.setApplicationHidden(owner.adminComponent, external, true))
+        val policy = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3",
+            profileApps = emptySet(), utilityFamilies = setOf("calculator"),
+            videoExceptions = emptySet(), videoExceptionUtilityFamilies = emptySet())
+        assertTrue(owner.applyRemoteAppPolicy(policy) {})
+        assertFalse(owner.isAppBlocked(calculator))
+        assertTrue(owner.isAppBlocked(falseCalculator))
+        assertTrue(owner.isAppBlocked(files))
+        assertFalse(owner.isAppBlocked("com.android.phone"))
+        assertFalse(owner.setAppBlocked("com.android.phone", true))
+        assertTrue(owner.isAppAllowedByPolicy(calculator, policy))
+        assertFalse(owner.isAppAllowedByPolicy(falseCalculator, policy))
+        owner.removeBaseRestrictions()
+        assertFalse(owner.isAppBlocked(files))
+        assertFalse(owner.isAppBlocked(falseCalculator))
+        assertTrue(owner.isAppBlocked(external))
+    }
+
+    @Test fun aUtilityVideoExceptionRequiresItsGenuineFamilyAndDoesNotGrantAnUnrelatedApp() {
+        val name = "com.vendor.stocknotes"
+        val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3", profileApps = emptySet(),
+            utilityFamilies = setOf("notes"), videoExceptionUtilityFamilies = setOf("notes"))
+        assertFalse(rules.allowsResolvedApp(name, officialUtility = true, detectedVideo = true))
+        assertTrue(rules.allowsResolvedApp(name, officialUtility = true, detectedVideo = true, utilityVideoException = true))
+        assertFalse(rules.allowsResolvedApp(name, officialUtility = false, detectedVideo = true, utilityVideoException = true))
+        assertFalse(rules.copy(videoDenials = setOf(name)).allowsResolvedApp(name,
+            officialUtility = true, detectedVideo = true, utilityVideoException = true))
+    }
+
+    private fun install(name: String, system: Boolean = false, category: String? = null) {
+        val application = ApplicationInfo().apply {
+            packageName = name
+            flags = ApplicationInfo.FLAG_INSTALLED or if (system) ApplicationInfo.FLAG_SYSTEM else 0
+            enabled = true
+        }
+        val activity = ActivityInfo().apply {
+            packageName = name
+            this.name = "$name.MainActivity"
+            applicationInfo = application
+            enabled = true
+            exported = true
+        }
+        val manager = shadowOf(context.packageManager)
+        manager.installPackage(PackageInfo().apply { packageName = name; applicationInfo = application; activities = arrayOf(activity) })
+        val info = ResolveInfo().apply { activityInfo = activity }
+        manager.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), info)
+        category?.let { manager.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(it), info) }
+    }
+}

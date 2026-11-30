@@ -1,6 +1,6 @@
 package com.yidream.mdm
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
@@ -26,7 +26,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr-w360dp-h800dp-xhdpi")
@@ -147,7 +147,7 @@ class AdminContactControllerTest {
         }.bind()
         activity.findViewById<Button>(R.id.contactWhatsappButton).performClick()
         assertEquals(1, attempts)
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog() as? AlertDialog)
         assertTrue(dialog.isShowing)
         val message = dialog.findViewById<TextView>(android.R.id.message).text.toString()
         assertTrue(message.contains(AdminContactLinks.DISPLAY_PHONE))
@@ -166,7 +166,7 @@ class AdminContactControllerTest {
         val information = LinearLayout(activity)
         controller.bindInformation(information)
         information.findViewById<Button>(R.id.contactUsageButton).performClick()
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog() as? AlertDialog)
         assertTrue(dialog.isShowing)
         val message = dialog.findViewById<TextView>(android.R.id.message).text.toString()
         assertEquals(activity.getString(R.string.contact_usage_body), message)

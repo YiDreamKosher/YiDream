@@ -66,6 +66,7 @@ class DeviceOwnerManager(private val context: Context) {
     private val lockdownPreferences get() = context.getSharedPreferences("yidream_installation_lock", Context.MODE_PRIVATE)
     private val usbProfilePreferences get() = context.getSharedPreferences("yidream_usb_app_profile", Context.MODE_PRIVATE)
     private val remoteProfilePreferences get() = context.getSharedPreferences("yidream_managed_app_profile", Context.MODE_PRIVATE)
+    private val visibilityPreferences get() = context.getSharedPreferences("yidream_app_visibility_restore", Context.MODE_PRIVATE)
     private val users get() = context.getSystemService(UserManager::class.java)
 
     private fun installationChannels(): Set<String> {
@@ -99,11 +100,22 @@ class DeviceOwnerManager(private val context: Context) {
     fun setAppBlocked(packageName: String, blocked: Boolean): Boolean {
         if (!isDeviceOwner()) return false
         return try {
+            if (blocked && packageName in criticalPackages()) return false
             if (!blocked && (isDebuggingBlocked() || usbProfilePreferences.contains("profile")) &&
                 isInstallationChannel(packageName)) return false
-            if (dpm.isApplicationHidden(adminComponent, packageName) != blocked &&
-                !dpm.setApplicationHidden(adminComponent, packageName, blocked)) return false
-            dpm.isApplicationHidden(adminComponent, packageName) == blocked
+            val before = dpm.isApplicationHidden(adminComponent, packageName)
+            val restore = visibilityPreferences.getStringSet("hidden", emptySet()).orEmpty()
+            val newlyTracked = blocked && !before && packageName !in restore
+            if (newlyTracked && !visibilityPreferences.edit().putStringSet("hidden", restore + packageName).commit()) return false
+            if (before != blocked && !dpm.setApplicationHidden(adminComponent, packageName, blocked)) {
+                if (newlyTracked && !dpm.isApplicationHidden(adminComponent, packageName)) {
+                    visibilityPreferences.edit().putStringSet("hidden", restore).commit()
+                }
+                return false
+            }
+            val applied = dpm.isApplicationHidden(adminComponent, packageName) == blocked
+            if (applied && !blocked) return visibilityPreferences.edit().putStringSet("hidden", restore - packageName).commit()
+            applied
         } catch (e: Exception) {
             false
         }
@@ -114,7 +126,7 @@ class DeviceOwnerManager(private val context: Context) {
         if (!DevicePolicy.validPackageName(packageName) || packageName == context.packageName) return false
         return try {
             val app = installedApp(packageName) ?: return false
-            val hasProfile = usbProfilePreferences.contains("profile")
+            val hasProfile = usbProfilePreferences.contains("profile") || RemoteDevicePolicy.current(context)?.effectiveProfileApps != null
             if (!canManageApp(app, criticalPackages(), hasProfile)) return false
             if (hasProfile) {
                 if (packageName !in profilePackages() && packageName !in knownProfileUtilities &&
@@ -147,7 +159,7 @@ class DeviceOwnerManager(private val context: Context) {
 
     private fun canManageApp(app: ApplicationInfo, classified: Boolean): Boolean {
         val system = app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
-        return !system || app.packageName in knownBrowsers || app.packageName in knownAiApps ||
+        return classified || !system || app.packageName in knownBrowsers || app.packageName in knownAiApps ||
             app.packageName in knownSocial || app.packageName in knownStores ||
             (classified && app.packageName in DeviceAppProfile.qinPackages)
     }
@@ -155,20 +167,23 @@ class DeviceOwnerManager(private val context: Context) {
     /** Preserve unrelated blocks and restore only packages hidden by the selected profile. */
     internal suspend fun applyRemoteAppPolicy(policy: DevicePolicy, ensureCurrent: suspend () -> Unit): Boolean {
         if (!isDeviceOwner()) return false
-        val baseline = DeviceAppProfile.packages(policy.deviceProfile)
+        val baseline = policy.effectiveProfileApps
+        val inventory = ProfileInstalledApplications(context)
         val protected = criticalPackages()
         val stores = installationChannels()
         val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().toMutableSet()
+        val visibilityTracked = visibilityPreferences.getStringSet("hidden", emptySet()).orEmpty()
         val candidates = if (baseline == null) policy.apps.keys + tracked
-            else launchablePackages() + knownBrowsers + knownAiApps + knownSocial +
-                DeviceAppProfile.qinPackages + policy.apps.keys + tracked
+            else inventory.launchable + inventory.thirdParty + inventory.videos +
+                DeviceAppProfile.qinPackages + baseline + policy.apps.keys + tracked + visibilityTracked
         var applied = true
         fun persist() = remoteProfilePreferences.edit().putStringSet("hidden", tracked.toSet()).commit()
         for (name in candidates) {
             ensureCurrent()
             val explicit = policy.apps[name]
             if (!DevicePolicy.validPackageName(name) || name in protected) {
-                if (explicit != null) applied = false
+                if (explicit != null || (name in inventory.launchable &&
+                        !policy.permitsVideoPackage(name, name in inventory.videos))) applied = false
                 continue
             }
             val app = installedApp(name) ?: continue
@@ -180,10 +195,12 @@ class DeviceOwnerManager(private val context: Context) {
                 if (explicit != null) applied = false
                 continue
             }
-            val allowed = policy.allowsApp(name)
+            val allowed = policy.allowsResolvedApp(name,
+                inventory.officialUtility(name, policy.effectiveUtilityFamilies), name in inventory.videos,
+                inventory.officialUtility(name, policy.effectiveVideoExceptionUtilityFamilies))
             val hidden = dpm.isApplicationHidden(adminComponent, name)
             if (!allowed && !hidden) {
-                val newlyTracked = explicit == null && tracked.add(name)
+                val newlyTracked = tracked.add(name)
                 if (newlyTracked && !persist()) {
                     tracked.remove(name)
                     applied = false
@@ -196,7 +213,7 @@ class DeviceOwnerManager(private val context: Context) {
                     }
                     applied = false
                 }
-            } else if (allowed && (explicit == true || name in tracked)) {
+            } else if (allowed && (explicit == true || name in tracked || name in visibilityTracked)) {
                 if (hidden && !setAppBlocked(name, false)) {
                     applied = false
                 } else if (tracked.remove(name) && !persist()) {
@@ -204,7 +221,16 @@ class DeviceOwnerManager(private val context: Context) {
                 }
             }
         }
+        // Only authorized, available music apps receive requested runtime permissions.
+        if (!ManagedApplicationPermissions(context).apply(policy)) applied = false
         return applied
+    }
+
+    internal fun isAppAllowedByPolicy(packageName: String, policy: DevicePolicy): Boolean {
+        val inventory = ProfileInstalledApplications(context)
+        return policy.allowsResolvedApp(packageName,
+            inventory.officialUtility(packageName, policy.effectiveUtilityFamilies), packageName in inventory.videos,
+            inventory.officialUtility(packageName, policy.effectiveVideoExceptionUtilityFamilies))
     }
 
     private fun webViewProvider(): String? =
@@ -218,11 +244,21 @@ class DeviceOwnerManager(private val context: Context) {
     private fun criticalPackages(): Set<String> = buildSet {
         addAll(listOf(context.packageName, "android", "com.android.settings", "com.android.systemui",
             "com.android.permissioncontroller", "com.google.android.permissioncontroller",
-            "com.android.packageinstaller", "com.google.android.packageinstaller"))
+            "com.android.packageinstaller", "com.google.android.packageinstaller",
+            "com.android.phone", "com.android.server.telecom", "com.android.providers.settings",
+            "com.android.providers.telephony", "com.android.providers.contacts", "com.android.providers.media",
+            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth"))
         val telecom = context.getSystemService(TelecomManager::class.java)
         telecom?.defaultDialerPackage?.let(::add)
         if (Build.VERSION.SDK_INT >= 29) telecom?.systemDialerPackage?.let(::add)
         Telephony.Sms.getDefaultSmsPackage(context)?.let(::add)
+        // Fresh basic phones can expose their stock dialer/SMS before Android has
+        // recorded a default role. Retain genuine firmware communication apps too.
+        setOf("com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer",
+            "com.android.mms", "com.google.android.apps.messaging", "com.samsung.android.messaging").forEach { name ->
+            val app = installedApp(name)
+            if (app != null && app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) add(name)
+        }
         context.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList
             ?.forEach { add(it.packageName) }
         webViewProvider()?.let(::add)
@@ -237,7 +273,8 @@ class DeviceOwnerManager(private val context: Context) {
         return !system ||
             app.packageName in knownBrowsers || app.packageName in knownAiApps ||
             app.packageName in knownSocial || app.packageName in knownStores ||
-            (useProfileUtilities && app.packageName in knownProfileUtilities)
+            (useProfileUtilities && (app.packageName in knownProfileUtilities || app.packageName in launchableApps() ||
+                app.packageName in ProfileInstalledApplications(context).videos))
     }
 
     private fun launchableApps(): Map<String, ApplicationInfo> {
@@ -274,12 +311,20 @@ class DeviceOwnerManager(private val context: Context) {
             val stores = installationChannels().filterTo(mutableSetOf()) { installedApp(it) != null }
             if (stores.any { it in protected }) return@runCatching false
             val tracked = usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().toMutableSet()
-            val candidates = launchableApps() + tracked.mapNotNull { name -> installedApp(name)?.let { name to it } }
+            val inventory = ProfileInstalledApplications(context)
+            val candidateNames = inventory.launchable + inventory.thirdParty + inventory.videos + tracked
+            val candidates = candidateNames.mapNotNull { name -> inventory.installed[name]?.let { name to it } }.toMap()
             val eligible = candidates.values.filter {
                 it.packageName !in stores && canManageApp(it, protected, useProfileUtilities = true)
             }.mapTo(mutableSetOf()) { it.packageName }
             val remoteRules = RemoteDevicePolicy.current(context)?.apps.orEmpty()
-            val changes = profile.changes(eligible, tracked, remoteRules)
+            val resolved = profile.copy(allowedPackages = profile.allowedPackages + inventory.installed.keys.filter { name ->
+                inventory.officialUtility(name, profile.effectiveUtilityFamilies)
+            })
+            val utilityVideoExceptions = inventory.installed.keys.filterTo(mutableSetOf()) { name ->
+                inventory.officialUtility(name, profile.effectiveVideoExceptionUtilityFamilies)
+            }
+            val changes = resolved.changes(eligible, tracked, remoteRules, inventory.videos, utilityVideoExceptions)
             fun persistHidden() = usbProfilePreferences.edit().putStringSet("hidden", tracked.toSet()).commit()
 
             for (name in changes.hide) {
@@ -302,7 +347,9 @@ class DeviceOwnerManager(private val context: Context) {
             }
             if (!protectInstallationChannels(stores)) return@runCatching false
             usbProfilePreferences.edit().putString("profile", profile.type.value)
-                .putStringSet("allowed", profile.allowedPackages.intersect(eligible)).commit()
+                .putStringSet("allowed", eligible.filterTo(mutableSetOf()) {
+                    resolved.allows(it, remoteRules, it in inventory.videos, it in utilityVideoExceptions)
+                }).commit()
         }.getOrDefault(false)
     }
 
@@ -310,11 +357,9 @@ class DeviceOwnerManager(private val context: Context) {
         val tracked = usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
         if (tracked.isNotEmpty()) {
             val critical = criticalPackages()
-            val remoteDenied = RemoteDevicePolicy.current(context)?.apps.orEmpty()
-                .filterValues { allowed -> !allowed }.keys
             tracked.forEach { name ->
                 val app = installedApp(name) ?: return@forEach
-                if (name !in remoteDenied && !isInstallationChannel(name) && canManageApp(app, critical, useProfileUtilities = true)) {
+                if (!isInstallationChannel(name) && canManageApp(app, critical, useProfileUtilities = true)) {
                     check(setAppBlocked(name, false))
                 }
             }
@@ -427,18 +472,23 @@ class DeviceOwnerManager(private val context: Context) {
 
     fun removeBaseRestrictions() {
         if (!isDeviceOwner()) return
+        val restore = visibilityPreferences.getStringSet("hidden", emptySet()).orEmpty() +
+            usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty() +
+            remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty() +
+            lockdownPreferences.getStringSet("restore_stores", emptySet()).orEmpty()
         restoreProfileApps()
-        val denied = RemoteDevicePolicy.current(context)?.apps.orEmpty().filterValues { !it }.keys
-        remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().filterNot { it in denied }.forEach {
-            runCatching { dpm.setApplicationHidden(adminComponent, it, false) }
-        }
         remoteProfilePreferences.edit().clear().apply()
         (baseRestrictions + UserManager.DISALLOW_INSTALL_APPS + UserManager.DISALLOW_DEBUGGING_FEATURES).forEach {
             try { dpm.clearUserRestriction(adminComponent, it) } catch (e: Exception) { }
         }
-        lockdownPreferences.getStringSet("restore_stores", emptySet()).orEmpty().forEach {
-            runCatching { dpm.setApplicationHidden(adminComponent, it, false) }
-        }
+        val stillHidden = restore.filter { name ->
+            installedApp(name) != null && runCatching {
+                if (dpm.isApplicationHidden(adminComponent, name)) dpm.setApplicationHidden(adminComponent, name, false)
+                dpm.isApplicationHidden(adminComponent, name)
+            }.getOrDefault(true)
+        }.toSet()
+        visibilityPreferences.edit().putStringSet("hidden", stillHidden).commit()
+        ManagedApplicationPermissions(context).restore()
         lockdownPreferences.edit().clear().apply()
     }
 }
