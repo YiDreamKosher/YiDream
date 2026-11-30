@@ -42,6 +42,17 @@ class ManagedApplicationPermissionsTest {
     private fun configureOwner() {
         val owner = DeviceOwnerManager(context)
         shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        // The gateway models permission/signature results; the real package inventory
+        // must also contain the apps so DPM visibility checks see installed packages.
+        for (name in ManagedApplicationPermissions.musicPackages) {
+            shadowOf(context.packageManager).installPackage(PackageInfo().apply {
+                packageName = name
+                applicationInfo = ApplicationInfo().apply {
+                    packageName = name; flags = ApplicationInfo.FLAG_INSTALLED; enabled = true
+                }
+            })
+            assertFalse(owner.isAppBlocked(name))
+        }
     }
 
     private fun app(name: String, signer: String = "a".repeat(64), debug: Boolean = false) =

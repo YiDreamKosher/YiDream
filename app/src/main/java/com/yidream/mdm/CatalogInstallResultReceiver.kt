@@ -64,7 +64,7 @@ internal suspend fun confirmInstalledCatalogApp(context: Context, packageName: S
             true
         } == true
         val policy = RemoteDevicePolicy.current(context)
-        confirmed = enforced && policy != null && owner.isAppAllowedByPolicy(packageName, policy) &&
+        confirmed = enforced && owner.isDeviceOwner() && policy != null && owner.isAppAllowedByPolicy(packageName, policy) &&
             !owner.isAppBlocked(packageName)
         return confirmed
     } finally {

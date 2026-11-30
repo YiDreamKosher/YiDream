@@ -105,14 +105,19 @@ class SettingsNavigationTest {
         }
     }
 
-    @Test fun logoOnlyAppearsOnHomeAndExistingSettingsActionsRemainAvailable() {
+    @Test fun productBrandStaysInToolbarAndExistingSettingsActionsRemainAvailable() {
         val home = activity.findViewById<ViewGroup>(R.id.pageHome)
         val logo = activity.findViewById<View>(R.id.homeLogo)
         assertSame(logo, home.findViewById<View>(R.id.homeLogo))
-        assertTrue(logo.isShown)
+        val toolbar = activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.workspaceToolbar)
+        assertEquals("YiDream", toolbar.title.toString())
+        assertNotNull(toolbar.logo)
+        assertTrue(toolbar.isShown)
+        assertFalse("The page must not repeat the toolbar branding", logo.isShown)
         listOf(R.id.tabStore, R.id.tabSites, R.id.tabSettings).forEach { tab ->
             activity.findViewById<View>(tab).performClick()
-            assertFalse("Logo must not appear on another screen", logo.isShown)
+            assertTrue("The product toolbar stays available across pages", toolbar.isShown)
+            assertFalse("The page must not repeat the toolbar branding", logo.isShown)
         }
         listOf(R.id.sectionAppearance, R.id.languageRow, R.id.sectionAbout,
             R.id.sectionFilter, R.id.settingsContactContent).forEach { id ->
