@@ -1,8 +1,6 @@
 package com.yidream.mdm
 
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -38,9 +36,9 @@ internal class CatalogScreenController(
     private var reload: (() -> Unit)? = null
     private var loadJob: Job? = null
     private var installJob: Job? = null
-    private val navy = Color.rgb(23, 36, 61)
-    private val muted = Color.rgb(101, 115, 138)
-    private val blue = Color.rgb(45, 104, 217)
+    private val navy get() = activity.getColor(R.color.text_primary)
+    private val muted get() = activity.getColor(R.color.text_secondary)
+    private val blue get() = activity.getColor(R.color.accent_blue)
     private fun text(id: Int) = activity.getString(id)
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 
@@ -57,7 +55,7 @@ internal class CatalogScreenController(
         orientation = LinearLayout.VERTICAL
         setPadding(dp(19), dp(20), dp(19), dp(19))
         setBackgroundResource(if (intro) R.drawable.store_intro else R.drawable.store_card)
-        elevation = if (intro) 0f else dp(1).toFloat()
+        elevation = 0f
         container?.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
     }
 
@@ -68,28 +66,11 @@ internal class CatalogScreenController(
         secondary: Boolean = false,
         icon: Int = R.drawable.store_ic_download,
         run: (Button) -> Unit
-    ): Button = Button(activity).also {
-        val foreground = if (secondary) blue else Color.WHITE
-        val colors = ColorStateList(
-            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-            intArrayOf(Color.rgb(141, 158, 187), foreground)
-        )
+    ): Button = MaterialUi.button(activity,
+        if (secondary) MaterialUi.ButtonKind.TONAL else MaterialUi.ButtonKind.PRIMARY).also {
         it.text = title
-        it.textSize = 15f
-        it.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        it.isAllCaps = false
         it.isEnabled = enabled
-        it.minHeight = dp(50)
-        it.minimumHeight = dp(50)
-        it.minWidth = 0
-        it.setPadding(dp(22), dp(12), dp(22), dp(12))
-        it.backgroundTintList = null
-        it.setBackgroundResource(if (secondary) R.drawable.store_button_secondary else R.drawable.store_button_primary)
-        it.setTextColor(colors)
-        it.compoundDrawableTintList = colors
-        it.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
-        it.compoundDrawablePadding = dp(10)
-        it.stateListAnimator = null
+        it.icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, icon)
         parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         it.setOnClickListener { _ -> run(it) }
     }
@@ -102,13 +83,7 @@ internal class CatalogScreenController(
             gravity = Gravity.CENTER_VERTICAL
         }
         parent.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
-        val palette = when (pkg) {
-            "com.whatsapp" -> Color.rgb(230, 246, 236) to Color.rgb(29, 140, 78)
-            "tfilon.tfilon" -> Color.rgb(255, 245, 222) to Color.rgb(161, 116, 40)
-            "com.waze" -> Color.rgb(225, 247, 252) to Color.rgb(17, 129, 157)
-            "app.kosherscan.kosher_scan" -> Color.rgb(248, 235, 246) to Color.rgb(145, 81, 138)
-            else -> Color.rgb(235, 241, 255) to blue
-        }
+        val palette = activity.getColor(R.color.secondary_container) to activity.getColor(R.color.on_secondary_container)
         val avatar = FrameLayout(activity).apply {
             background = GradientDrawable().apply { setColor(palette.first); cornerRadius = dp(17).toFloat() }
             clipToOutline = true
@@ -142,7 +117,7 @@ internal class CatalogScreenController(
         if (app.optBoolean("is_base")) {
             label(heading, text(R.string.store_base_badge), 11f, blue).apply {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                background = GradientDrawable().apply { setColor(Color.rgb(240, 245, 255)); cornerRadius = dp(20).toFloat() }
+                background = GradientDrawable().apply { setColor(activity.getColor(R.color.accent_blue_soft)); cornerRadius = dp(20).toFloat() }
                 setPadding(dp(9), dp(3), dp(9), dp(3))
                 layoutParams = LinearLayout.LayoutParams(-2, -2)
             }
@@ -151,7 +126,7 @@ internal class CatalogScreenController(
 
     private fun installedVersion(pkg: String): Long? {
         if (pkg == activity.packageName || !DevicePolicy.validPackageName(pkg) ||
-            RemoteDevicePolicy.current(activity)?.allowsApp(pkg) == false ||
+            RemoteDevicePolicy.current(activity)?.let { !deviceOwner.isAppAllowedByPolicy(pkg, it) } == true ||
             deviceOwner.isInstallationChannel(pkg) || deviceOwner.isAppBlocked(pkg)) return null
         return try {
             @Suppress("DEPRECATION") val info = activity.packageManager.getPackageInfo(pkg, 0)
@@ -232,7 +207,7 @@ internal class CatalogScreenController(
             }
             CatalogUpdatePolicy.shouldUpdate(installed, available) -> action(box, text(R.string.store_update), owner && !installing) { b -> batch(listOf(app), b) }
             else -> {
-                label(box, text(R.string.store_catalog_current), 12f, Color.rgb(29, 130, 88))
+                label(box, text(R.string.store_catalog_current), 12f, activity.getColor(R.color.status_success_text))
                 val intent = activity.packageManager.getLaunchIntentForPackage(pkg)
                 if (intent != null) action(box, text(R.string.store_open), secondary = true, icon = R.drawable.store_ic_open) {
                     if (installedVersion(pkg) != null) activity.startActivity(intent)

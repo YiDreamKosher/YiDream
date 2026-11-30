@@ -9,7 +9,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.AppCompatButton
+import com.google.android.material.button.MaterialButton
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -134,10 +134,9 @@ internal class AccountGateController(
         activity.setContentView(R.layout.activity_account)
         listOf(R.id.accountContinue, R.id.accountKeep, R.id.accountWhatsApp,
             R.id.accountRetry, R.id.accountOther, R.id.accountMaintenance).forEach { id ->
-            view<AppCompatButton>(id).apply {
-                backgroundTintList = null
-                supportBackgroundTintList = null
-            }
+            MaterialUi.styleButton(view<MaterialButton>(id),
+                if (id == R.id.accountContinue || id == R.id.accountRetry) MaterialUi.ButtonKind.PRIMARY
+                else MaterialUi.ButtonKind.TONAL)
         }
         view<Button>(R.id.accountWhatsApp).setOnClickListener { openWhatsApp(activity) }
         view<Button>(R.id.accountMaintenance).apply {

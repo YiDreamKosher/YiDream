@@ -177,7 +177,7 @@ internal class AppUpdatesController(
     }
 
     private fun action(container: LinearLayout, id: Int, label: Int, primary: Boolean = false, clicked: () -> Unit) {
-        container.addView(Button(activity).apply {
+        container.addView(MaterialUi.button(activity, if (primary) MaterialUi.ButtonKind.PRIMARY else MaterialUi.ButtonKind.TONAL).apply {
             this.id = id
             setText(label)
             isAllCaps = false
@@ -186,10 +186,6 @@ internal class AppUpdatesController(
             minimumHeight = dp(52)
             minWidth = 0
             minimumWidth = 0
-            backgroundTintList = null
-            stateListAnimator = null
-            setBackgroundResource(if (primary) R.drawable.ui_primary_button else R.drawable.ui_secondary_button)
-            setTextColor(activity.getColor(if (primary) R.color.white else R.color.accent_blue))
             setPadding(dp(18), dp(12), dp(18), dp(12))
             setOnClickListener { clicked() }
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })

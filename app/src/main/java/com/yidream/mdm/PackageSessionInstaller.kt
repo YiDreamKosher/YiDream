@@ -46,6 +46,7 @@ internal class PackageSessionInstaller(private val context: Context) {
                 }
                 val callback=Intent(context,CatalogInstallResultReceiver::class.java)
                     .putExtra(PackageInstaller.EXTRA_SESSION_ID,sessionId)
+                    .putExtra(CatalogInstallResultReceiver.EXPECTED_PACKAGE, expectedPackage)
                 val pending=PendingIntent.getBroadcast(context,sessionId,callback,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
                 val completion=CompletableDeferred<SilentInstaller.Result>()

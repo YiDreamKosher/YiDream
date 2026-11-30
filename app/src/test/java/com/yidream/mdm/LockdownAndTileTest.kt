@@ -85,7 +85,7 @@ class LockdownAndTileTest {
         assertTrue(users.hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES))
     }
 
-    @Test fun usbProfileHidesEligibleAppsPreservesUnknownSystemAndCanReopenADeviceApp() {
+    @Test fun usbProfileHidesUserFacingFirmwareAppsPreservesExistingBlocksAndCanReopenADeviceApp() {
         val owner = configureOwner()
         installStore()
         val waze = "com.waze"
@@ -96,13 +96,13 @@ class LockdownAndTileTest {
         installLaunchable(player)
         installLaunchable(unknownSystem, ApplicationInfo.FLAG_SYSTEM)
         installLaunchable(previouslyHidden)
-        assertTrue(owner.setAppBlocked(previouslyHidden, true))
+        assertTrue(owner.dpm.setApplicationHidden(owner.adminComponent, previouslyHidden, true))
 
         assertTrue(owner.applyUsbAppProfile(UsbAppProfile(UsbAppProfileType.MP3, setOf(player, previouslyHidden))))
         assertTrue(owner.isAppBlocked(waze))
         assertTrue(owner.isAppBlocked(store))
         assertFalse(owner.isAppBlocked(player))
-        assertFalse(owner.isAppBlocked(unknownSystem))
+        assertTrue(owner.isAppBlocked(unknownSystem))
         assertFalse(owner.isDebuggingBlocked())
         assertFalse(owner.applyRemoteAppRule(store, allowed = true))
         assertTrue(owner.applyRemoteAppRule(waze, allowed = true))
@@ -111,6 +111,7 @@ class LockdownAndTileTest {
 
         owner.removeBaseRestrictions()
         assertFalse(owner.isAppBlocked(waze))
+        assertFalse(owner.isAppBlocked(unknownSystem))
         assertTrue(owner.isAppBlocked(previouslyHidden))
     }
 
@@ -163,7 +164,7 @@ class LockdownAndTileTest {
         assertFalse(owner.canInstallCatalogApp(store))
         assertFalse(owner.isAppBlocked(player))
         assertFalse(owner.isAppBlocked(notes))
-        assertFalse(owner.isAppBlocked(systemApp))
+        assertTrue(owner.isAppBlocked(systemApp))
         assertTrue(owner.applyRemoteAppPolicy(mp3.copy(deviceProfile = "qin")) {})
         assertFalse(owner.isAppBlocked(waze))
         assertTrue(owner.isAppBlocked(previouslyHidden))

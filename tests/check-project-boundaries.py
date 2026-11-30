@@ -17,11 +17,12 @@ resources=p/'app/src/main/res'
 layout=(resources/'layout/activity_main.xml').read_text()
 assert 'pageSites' in layout and 'storeContent' in layout and '<WebView' not in layout
 assert '@drawable/bg_app_gradient' in layout
-assert '<color name="accent_navy">#0C1C38</color>' in (resources/'values/colors.xml').read_text()
+assert 'Theme.Material3.DayNight.NoActionBar' in (resources/'values/themes.xml').read_text()
+assert (resources/'values-night/colors.xml').is_file()
 controller=(p/'app/src/main/java/com/yidream/mdm/MdmPortalController.kt').read_text()
 assert 'OfflineRequests.enqueue' in controller and 'UUID.randomUUID()' in controller
 assert 'portal.refreshStore()' in s and 'portal.refreshSites()' in s
-print('PASS: native store and site requests use the original YiDream palette.')
+print('PASS: native store and site requests retain their guarded actions in Material 3 light/dark themes.')
 
 root_layout=E.parse(resources/'layout/activity_main.xml').getroot()
 a='{http://schemas.android.com/apk/res/android}'

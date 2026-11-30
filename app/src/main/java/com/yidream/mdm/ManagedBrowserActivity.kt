@@ -56,7 +56,7 @@ class ManagedBrowserActivity : AppCompatActivity() {
             setOnClickListener { finish() }
         }
         layout.addView(back, LinearLayout.LayoutParams(-2, -2))
-        address = EditText(this).apply {
+        address = com.google.android.material.textfield.TextInputEditText(this).apply {
             hint = getString(R.string.mdm_site_url)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
@@ -265,12 +265,8 @@ class ManagedBrowserActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    private fun button(label: String, primary: Boolean) = Button(this).apply {
+    private fun button(label: String, primary: Boolean) = MaterialUi.button(this,
+        if (primary) MaterialUi.ButtonKind.PRIMARY else MaterialUi.ButtonKind.TONAL).apply {
         text = label
-        isAllCaps = false
-        backgroundTintList = null
-        stateListAnimator = null
-        setBackgroundResource(if (primary) R.drawable.ui_primary_button else R.drawable.ui_secondary_button)
-        setTextColor(getColor(if (primary) R.color.white else R.color.accent_blue))
     }
 }

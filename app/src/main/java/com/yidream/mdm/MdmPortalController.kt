@@ -1,6 +1,7 @@
 package com.yidream.mdm
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -43,28 +44,23 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
     private fun text(id: Int) = activity.getString(id)
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
     private fun label(parent: LinearLayout, value: String, title: Boolean = false): TextView = TextView(activity).also {
-        it.text = value; it.textSize = if (title) 30f else 13f
+        it.text = value; it.textSize = if (title) (if (activity.resources.configuration.screenWidthDp < 300) 24f else 28f) else 14f
         it.setTextColor(activity.getColor(if (title) R.color.accent_navy else R.color.text_secondary))
         it.setLineSpacing(dp(3).toFloat(), 1f)
-        if (title) { it.setTypeface(it.typeface, Typeface.BOLD); it.letterSpacing = -0.025f }
+        if (title) { it.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL); it.letterSpacing = 0f }
         it.setPadding(if (title) 0 else dp(18), if (title) 0 else dp(16), if (title) 0 else dp(18), if (title) dp(7) else dp(16))
         if (!title) it.setBackgroundResource(R.drawable.bg_quick_action)
         parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
     }
-    private fun action(parent: LinearLayout, title: String, secondary: Boolean = false, run: () -> Unit): Button = Button(activity).also {
-        it.text = title; it.isAllCaps = false; it.minHeight = dp(52); it.textSize = 14f
-        it.setTypeface(it.typeface, Typeface.BOLD)
-        it.backgroundTintList = null; it.stateListAnimator = null
-        it.setBackgroundResource(if (secondary) R.drawable.ui_secondary_button else R.drawable.ui_primary_button)
-        it.setTextColor(activity.getColor(if (secondary) R.color.accent_blue else R.color.white))
-        if (!secondary && title == text(R.string.managed_sites_new_request)) {
-            it.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ui_ic_add, 0, 0, 0)
-            it.compoundDrawablePadding = dp(8)
+    private fun action(parent: LinearLayout, title: String, secondary: Boolean = false, run: () -> Unit): Button =
+        MaterialUi.button(activity, if (secondary) MaterialUi.ButtonKind.TONAL else MaterialUi.ButtonKind.PRIMARY).also {
+            it.text = title
+            if (!secondary && title == text(R.string.managed_sites_new_request)) {
+                it.icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, R.drawable.ui_ic_add)
+            }
+            parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+            it.setOnClickListener { run() }
         }
-        it.setPadding(dp(20), dp(12), dp(20), dp(12))
-        parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
-        it.setOnClickListener { run() }
-    }
     private fun styleInput(input: EditText) {
         input.setTextColor(activity.getColor(R.color.accent_navy))
         input.setHintTextColor(activity.getColor(R.color.text_secondary))
@@ -88,13 +84,13 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
         return true
     }
     fun pair() {
-        val code = EditText(activity).apply {
+        val code = com.google.android.material.textfield.TextInputEditText(activity).apply {
             hint = text(R.string.mdm_pair_code)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             setSingleLine()
             styleInput(this)
         }
-        val dialog = AlertDialog.Builder(activity).setTitle(R.string.mdm_pair).setView(code)
+        val dialog = MaterialAlertDialogBuilder(activity).setTitle(R.string.mdm_pair).setView(code)
             .setPositiveButton(R.string.mdm_connect, null).setNegativeButton(android.R.string.cancel, null).create()
         dialog.setOnShowListener {
             val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -252,7 +248,7 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
             requestDialog(forApp = true)
             return
         }
-        AlertDialog.Builder(activity).setTitle(R.string.offline_new_app_request)
+        MaterialAlertDialogBuilder(activity).setTitle(R.string.offline_new_app_request)
             .setItems(apps.map { it.second }.toTypedArray()) { _, position ->
                 val (name, label) = apps[position]
                 requestDialog(app = name, appName = label)
@@ -349,13 +345,13 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
         if (!requestsAllowed(kind)) return
         val scope = access?.scope() ?: return
         val form = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
-        val address = EditText(activity).apply {
+        val address = com.google.android.material.textfield.TextInputEditText(activity).apply {
             hint = text(if (forApp) R.string.device_app_request_target else R.string.mdm_site_url)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setSingleLine()
             styleInput(this)
         }
-        val reason = EditText(activity).apply {
+        val reason = com.google.android.material.textfield.TextInputEditText(activity).apply {
             hint = text(R.string.mdm_reason); maxLines = 4
             filters = arrayOf(InputFilter.LengthFilter(2000))
             styleInput(this)
@@ -402,7 +398,7 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
         }
         form.addView(reason, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         val requestId = UUID.randomUUID().toString()
-        val dialog = AlertDialog.Builder(activity).setTitle(appName ?: text(
+        val dialog = MaterialAlertDialogBuilder(activity).setTitle(appName ?: text(
             if (forApp) R.string.offline_new_app_request else R.string.managed_sites_new_request
         ))
             .setView(ScrollView(activity).apply { addView(form) })

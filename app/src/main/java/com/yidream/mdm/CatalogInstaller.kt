@@ -40,7 +40,8 @@ internal class CatalogInstaller(private val context: Context) {
             if (!owner.isDeviceOwner() || !owner.canInstallCatalogApp(release.packageName) || service.deviceCredential() != device) return false
             val policy = service.devicePolicy(device)
             if (!CatalogUpdatePolicy.canInstall(policy, release.packageName,
-                    metadata.installed(release.packageName)?.versionCode, release.version, firstInstall)) return false
+                    metadata.installed(release.packageName)?.versionCode, release.version, firstInstall,
+                    owner.isAppAllowedByPolicy(release.packageName, policy))) return false
             val entries = service.catalog()
             val listed = (0 until entries.length()).any { index ->
                 entries.optJSONObject(index)?.let { Release.from(it) == release } == true

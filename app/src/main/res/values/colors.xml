@@ -1,38 +1,40 @@
 <resources>
-    <!-- Palette "YiDream" — thème "liquid glass" (verre dépoli translucide) -->
-    <color name="accent_navy">#0C1C38</color>
-    <color name="accent_navy_dark">#071226</color>
-    <color name="accent_blue">#2D68D9</color>
-    <color name="accent_blue_soft">#EDF3FF</color>
-
-    <color name="bg_grouped">#F7F9FD</color>
-    <color name="surface_card">#FFFFFF</color>
-
-    <color name="text_primary">#17243D</color>
-    <color name="text_secondary">#65738A</color>
-    <color name="text_tertiary">#9BA8BB</color>
-
-    <color name="status_success_bg">#EAF7F0</color>
-    <color name="status_success_text">#21704F</color>
-    <color name="status_warning_bg">#FFF4DF</color>
-    <color name="status_warning_text">#8C5A10</color>
-
-    <color name="danger">#B63D38</color>
-    <color name="system_navigation_bar">#0C1C38</color>
-    <color name="divider">#E4EAF3</color>
+    <!-- Material 3 tonal scheme; YiDream retains its own app identity and blue seed. -->
+    <color name="accent_blue">#0B57D0</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="accent_blue_soft">#D3E3FD</color>
+    <color name="accent_navy">#1F1F1F</color>
+    <color name="accent_navy_dark">#041E49</color>
+    <color name="bg_grouped">#F8F9FF</color>
+    <color name="surface_card">#F0F4F9</color>
+    <color name="surface_high">#E9EEF6</color>
+    <color name="secondary_container">#D3E3FD</color>
+    <color name="on_secondary_container">#041E49</color>
+    <color name="text_primary">#1F1F1F</color>
+    <color name="text_secondary">#444746</color>
+    <color name="text_tertiary">#747775</color>
+    <color name="divider">#C4C7C5</color>
+    <color name="outline">#747775</color>
     <color name="white">#FFFFFF</color>
-
-    <!-- Tons "verre" : blancs et bords semi-transparents pour l'effet dépoli -->
-    <color name="glass_fill">#FFFFFF</color>
-    <color name="glass_fill_light">#F5F8FF</color>
-    <color name="glass_border">#E4EAF3</color>
-    <color name="glass_highlight">#33FFFFFF</color>
-    <color name="glass_shadow">#1A0C1C38</color>
-
-    <color name="text_on_gradient_secondary">#65738A</color>
-
-    <!-- Dégradé de fond (navy → bleu → bleu clair) derrière les panneaux de verre -->
-    <color name="gradient_start">#FFFFFF</color>
-    <color name="gradient_mid">#F8FAFE</color>
-    <color name="gradient_end">#F1F5FD</color>
+    <color name="status_success_bg">#C4EED0</color>
+    <color name="status_success_text">#0F5223</color>
+    <color name="status_warning_bg">#FFDEA6</color>
+    <color name="status_warning_text">#5F4100</color>
+    <color name="danger">#B3261E</color>
+    <color name="error_container">#F9DEDC</color>
+    <color name="on_error_container">#410E0B</color>
+    <color name="disabled_container">#E2E3E5</color>
+    <color name="disabled_content">#747775</color>
+    <color name="material_ripple">#1F0B57D0</color>
+    <color name="system_navigation_bar">#1F1F1F</color>
+    <!-- Compatibility aliases used by the existing native filtering screens. -->
+    <color name="glass_fill">@color/surface_card</color>
+    <color name="glass_fill_light">@color/surface_card</color>
+    <color name="glass_border">@color/divider</color>
+    <color name="glass_highlight">@android:color/transparent</color>
+    <color name="glass_shadow">@android:color/transparent</color>
+    <color name="text_on_gradient_secondary">@color/text_secondary</color>
+    <color name="gradient_start">@color/bg_grouped</color>
+    <color name="gradient_mid">@color/bg_grouped</color>
+    <color name="gradient_end">@color/bg_grouped</color>
 </resources>

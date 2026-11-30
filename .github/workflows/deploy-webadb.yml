@@ -205,14 +205,14 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: YiDream ${{ needs.build.outputs.version_tag }}
           body: |
-            Navigate with fixed top tabs and horizontal swipes, including right-to-left languages.
-            Home shows the approved apps actually installed on this phone and its available features.
-            MP3 hides Sites and App Store by default. An approved administrator can reopen either section for one phone in the Suite.
-            Updates remain available in Settings → Tools and support even when App Store is hidden.
-            Choose a language from a clear list and find Updates, Filter and Contact together.
-            Preview an optional Kosher wallpaper for the phone home screen only. Android's wallpaper chooser handles its removal.
-            Keep the existing optional Quick Settings tile and launcher icon hiding controls.
-            Account access, verified APK channels and manual installation restrictions remain enforced.
+            Updated native Material 3 interface, with light and dark themes and compact controls for basic phones.
+            MP3 defaults include the twelve selected apps, plus Phone and SMS. Qin inherits that list and its own extras.
+            The owner can edit the shared defaults in the Suite; approved administrators manage exceptions for their own devices.
+            Other nonessential apps, including file and video viewers, are hidden while the filter is active and restored when it is removed.
+            The twelve selected apps remain available, including any video features they provide. Per-device video exceptions are explicit.
+            Zemer, Zing and 24Six receive only requested runtime permissions that Android allows a device owner to grant.
+            Updates remain available in Settings → Tools and support. Account access and verified installation channels remain enforced.
+            Native Material Components are open source under Apache 2.0; YiDream retains its own name and identity.
           files: release/yidream.apk
           fail_on_unmatched_files: true
         env:

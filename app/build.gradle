@@ -11,8 +11,8 @@ android {
         applicationId "com.yidream.mdm"
         minSdk 26
         targetSdk 34
-        versionCode 26
-        versionName "v6.5.0"
+        versionCode 27
+        versionName "v6.6.0"
     }
 
     signingConfigs {
@@ -50,6 +50,8 @@ android {
             all {
                 maxHeapSize = '2g'
                 systemProperty 'java.awt.headless', 'true'
+                // Use Maven Central's canonical HTTPS endpoint for Android test runtimes.
+                systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
                 systemProperty 'yidream.uiPreviewDir', file("$buildDir/ui-previews").absolutePath
             }
         }
