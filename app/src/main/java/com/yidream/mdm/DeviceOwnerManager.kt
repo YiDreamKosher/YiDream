@@ -244,12 +244,16 @@ class DeviceOwnerManager(private val context: Context) {
     }
 
     private fun criticalPackages(): Set<String> = buildSet {
-        addAll(listOf(context.packageName, "android", "com.android.settings", "com.android.systemui",
+        add(context.packageName)
+        listOf("android", "com.android.settings", "com.android.systemui",
             "com.android.permissioncontroller", "com.google.android.permissioncontroller",
             "com.android.packageinstaller", "com.google.android.packageinstaller",
             "com.android.phone", "com.android.server.telecom", "com.android.providers.settings",
             "com.android.providers.telephony", "com.android.providers.contacts", "com.android.providers.media",
-            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth"))
+            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth").forEach { name ->
+            val app = installedApp(name)
+            if (app != null && app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) add(name)
+        }
         val telecom = context.getSystemService(TelecomManager::class.java)
         telecom?.defaultDialerPackage?.let(::add)
         if (Build.VERSION.SDK_INT >= 29) telecom?.systemDialerPackage?.let(::add)
@@ -266,7 +270,14 @@ class DeviceOwnerManager(private val context: Context) {
         webViewProvider()?.let(::add)
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         @Suppress("DEPRECATION")
-        context.packageManager.queryIntentActivities(home, 0).forEach { add(it.activityInfo.packageName) }
+        val selectedHome = context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        selectedHome?.takeIf { installedApp(it) != null }?.let(::add)
+        @Suppress("DEPRECATION")
+        context.packageManager.queryIntentActivities(home, 0).forEach { resolved ->
+            val name = resolved.activityInfo.packageName
+            val app = installedApp(name)
+            if (app != null && app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) add(name)
+        }
     }
 
     private fun canManageApp(app: ApplicationInfo, protected: Set<String>, useProfileUtilities: Boolean): Boolean {

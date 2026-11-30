@@ -163,6 +163,28 @@ class EssentialProfilePolicyTest {
             allowFirstInstall = true, resolvedAllowed = true))
     }
 
+    @Test fun declaringHomeOrUsingACorePackageNameDoesNotExemptAnUnselectedThirdPartyApp() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val selected = install("com.example.chosenhome")
+        val impostor = install("com.example.unselectedhome")
+        val system = install("com.vendor.stockhome", system = true)
+        install("com.android.bluetooth") // A name alone is not firmware provenance.
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        shadowOf(context.packageManager).addResolveInfoForIntent(home, listOf(
+            ResolveInfo().apply { activityInfo = selected; priority = 100 },
+            ResolveInfo().apply { activityInfo = impostor },
+            ResolveInfo().apply { activityInfo = system }
+        ))
+        assertEquals(selected.packageName, context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName)
+        val policy = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3", profileApps = emptySet())
+        assertTrue(owner.applyRemoteAppPolicy(policy) {})
+        assertFalse(owner.isAppBlocked(selected.packageName))
+        assertFalse(owner.isAppBlocked(system.packageName))
+        assertTrue(owner.isAppBlocked(impostor.packageName))
+        assertTrue(owner.isAppBlocked("com.android.bluetooth"))
+    }
+
     @Test fun aUtilityVideoExceptionRequiresItsGenuineFamilyAndDoesNotGrantAnUnrelatedApp() {
         val name = "com.vendor.stocknotes"
         val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3", profileApps = emptySet(),
@@ -174,7 +196,7 @@ class EssentialProfilePolicyTest {
             officialUtility = true, detectedVideo = true, utilityVideoException = true))
     }
 
-    private fun install(name: String, system: Boolean = false, category: String? = null, video: Boolean = false) {
+    private fun install(name: String, system: Boolean = false, category: String? = null, video: Boolean = false): ActivityInfo {
         val application = ApplicationInfo().apply {
             packageName = name
             flags = ApplicationInfo.FLAG_INSTALLED or if (system) ApplicationInfo.FLAG_SYSTEM else 0
@@ -195,5 +217,6 @@ class EssentialProfilePolicyTest {
         val info = ResolveInfo().apply { activityInfo = activity }
         manager.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), info)
         category?.let { manager.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(it), info) }
+        return activity
     }
 }

@@ -57,7 +57,12 @@ internal suspend fun confirmInstalledCatalogApp(context: Context, packageName: S
     val owner = DeviceOwnerManager(context)
     var confirmed = false
     try {
-        val enforced = withTimeoutOrNull(8_000) { RemoteDevicePolicy.enforceLocal(context.applicationContext) } == true
+        val enforced = withTimeoutOrNull(8_000) {
+            // A refused permission on another app is reported by the full policy sync;
+            // it must not lock this otherwise permitted update after filtering completed.
+            RemoteDevicePolicy.enforceLocal(context.applicationContext)
+            true
+        } == true
         val policy = RemoteDevicePolicy.current(context)
         confirmed = enforced && policy != null && owner.isAppAllowedByPolicy(packageName, policy) &&
             !owner.isAppBlocked(packageName)
