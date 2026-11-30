@@ -35,6 +35,12 @@
       android:permission="android.permission.DUMP" android:noHistory="true" />
     <service android:name=".DevicePolicyJobService" android:exported="true"
       android:permission="android.permission.BIND_JOB_SERVICE" />
+    <service android:name=".ManagedDeviceAdminService" android:exported="true"
+      android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <intent-filter>
+        <action android:name="android.app.action.DEVICE_ADMIN_SERVICE" />
+      </intent-filter>
+    </service>
     <service android:name=".OfflineRequestSyncJob" android:exported="true"
       android:permission="android.permission.BIND_JOB_SERVICE" />
     <service android:name=".YiDreamTileService" android:exported="true"
@@ -62,13 +68,6 @@
       </intent-filter>
     </receiver>
     <receiver android:name=".CatalogInstallResultReceiver" android:exported="false" />
-    <receiver android:name=".ManagedPackageChangeReceiver" android:exported="false">
-      <intent-filter>
-        <action android:name="android.intent.action.PACKAGE_ADDED" />
-        <action android:name="android.intent.action.PACKAGE_REPLACED" />
-        <data android:scheme="package" />
-      </intent-filter>
-    </receiver>
   </application>
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 </manifest>

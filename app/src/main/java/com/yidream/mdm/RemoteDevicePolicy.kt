@@ -192,7 +192,7 @@ internal data class DevicePolicy(
                 families.toSet()
             }
             val utilities = families("utility_families")
-            return DevicePolicy(revision, rules("apps", if (value.isNull("profile_apps")) 100 else 200, ::validPackageName),
+            return DevicePolicy(revision, rules("apps", if (value.isNull("profile_apps")) 100 else 300, ::validPackageName),
                 rules("sites", 200, ::validHost), temporarySites, profile,
                 enabled("app_requests_enabled"), enabled("site_requests_enabled"),
                 if (value.has("web_enabled")) enabled("web_enabled") else null,
@@ -200,7 +200,7 @@ internal data class DevicePolicy(
                 if (value.isNull("profile_apps")) null else packageSet("profile_apps"),
                 utilities,
                 if (value.has("video_blocked")) enabled("video_blocked") else null,
-                if (value.has("video_exceptions")) packageSet("video_exceptions") else null,
+                if (value.has("video_exceptions")) packageSet("video_exceptions", 200) else null,
                 packageSet("video_capable_packages", 200), families("video_exception_utility_families"),
                 packageSet("video_denials")).apply {
                 timeAtFetch = serverTime

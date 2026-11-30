@@ -60,10 +60,10 @@ internal data class UsbAppProfile(
                 ?: error("Invalid app profile")
             val packages = config.getJSONArray("allowed_packages")
             require(packages.length() <= MAX_ALLOWED_PACKAGES)
-            fun packageSet(key: String): Set<String> {
+            fun packageSet(key: String, limit: Int = 100): Set<String> {
                 if (!config.has(key)) return emptySet()
                 val values = config.getJSONArray(key)
-                require(values.length() <= 200)
+                require(values.length() <= limit)
                 val entries = (0 until values.length()).map { index ->
                     (values.get(index) as? String)?.takeIf(DevicePolicy::validPackageName)
                         ?: error("Invalid package name")
@@ -92,8 +92,8 @@ internal data class UsbAppProfile(
             return UsbAppProfile(type, (0 until packages.length()).map { index ->
                 (packages.get(index) as? String)?.takeIf(DevicePolicy::validPackageName)
                     ?: error("Invalid package name")
-            }.toSet(), blocked, if (config.has("video_exceptions")) packageSet("video_exceptions") else null,
-                packageSet("video_capable_packages"), utilities, overrides)
+            }.toSet(), blocked, if (config.has("video_exceptions")) packageSet("video_exceptions", 200) else null,
+                packageSet("video_capable_packages", 200), utilities, overrides)
                 .copy(videoExceptionUtilityFamilies = families("video_exception_utility_families"),
                     videoDenials = packageSet("video_denials"))
         }

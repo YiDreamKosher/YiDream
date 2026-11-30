@@ -36,8 +36,8 @@
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="cornerRadius">24dp</item>
         <item name="android:minHeight">48dp</item>
-        <item name="insetTop">0dp</item>
-        <item name="insetBottom">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
         <item name="android:textColor">@color/material_button_text</item>
         <item name="backgroundTint">@color/material_button_fill</item>
     </style>
@@ -47,8 +47,8 @@
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="cornerRadius">24dp</item>
         <item name="android:minHeight">48dp</item>
-        <item name="insetTop">0dp</item>
-        <item name="insetBottom">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
         <item name="android:textColor">@color/material_button_tonal_text</item>
         <item name="backgroundTint">@color/material_button_tonal_fill</item>
     </style>

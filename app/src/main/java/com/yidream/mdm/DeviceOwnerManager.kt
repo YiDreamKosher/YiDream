@@ -182,7 +182,9 @@ class DeviceOwnerManager(private val context: Context) {
             ensureCurrent()
             val explicit = policy.apps[name]
             if (!DevicePolicy.validPackageName(name) || name in protected) {
-                if (explicit != null || (name in inventory.launchable &&
+                // Phone/SMS and other essential components are intentionally retained.
+                // A disallowed browser used as WebView remains an unenforceable conflict.
+                if (explicit == false || (name in knownBrowsers && name in inventory.launchable &&
                         !policy.permitsVideoPackage(name, name in inventory.videos))) applied = false
                 continue
             }

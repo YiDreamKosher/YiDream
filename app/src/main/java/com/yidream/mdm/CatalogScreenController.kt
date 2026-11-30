@@ -126,7 +126,7 @@ internal class CatalogScreenController(
 
     private fun installedVersion(pkg: String): Long? {
         if (pkg == activity.packageName || !DevicePolicy.validPackageName(pkg) ||
-            RemoteDevicePolicy.current(activity)?.allowsApp(pkg) == false ||
+            RemoteDevicePolicy.current(activity)?.let { !deviceOwner.isAppAllowedByPolicy(pkg, it) } == true ||
             deviceOwner.isInstallationChannel(pkg) || deviceOwner.isAppBlocked(pkg)) return null
         return try {
             @Suppress("DEPRECATION") val info = activity.packageManager.getPackageInfo(pkg, 0)

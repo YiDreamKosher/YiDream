@@ -87,6 +87,30 @@ class EssentialProfilePolicyTest {
         assertFalse(requireNotNull(UsbAppProfile.parse(config)).allows("app.tfs.prod", mapOf("app.tfs.prod" to true)))
     }
 
+    @Test fun combinedOwnerAndDeviceExceptionsFitTheBoundedModernPolicyEnvelope() {
+        val exceptions = (0 until 200).map { "com.example.video$it" }
+        val appRules = JSONObject().apply {
+            (0 until 300).forEach { put("com.example.app$it", false) }
+        }
+        val json = JSONObject().put("revision", 1).put("device_profile", "mp3")
+            .put("apps", appRules).put("sites", JSONObject()).put("profile_apps", JSONArray())
+            .put("video_exceptions", JSONArray(exceptions))
+        val rules = DevicePolicy.parse(json)
+        assertEquals(200, rules.videoExceptions?.size)
+        assertEquals(300, rules.apps.size)
+        assertFalse(rules.allowsApp("com.example.video0")) // Exception alone grants no application.
+        appRules.put("com.example.overflow", false)
+        assertTrue(runCatching { DevicePolicy.parse(json) }.isFailure)
+        appRules.remove("com.example.overflow")
+        json.remove("profile_apps")
+        assertTrue(runCatching { DevicePolicy.parse(json) }.isFailure)
+        val config = JSONObject().put("app_profile", "mp3").put("allowed_packages", JSONArray())
+            .put("video_exceptions", JSONArray(exceptions))
+        assertEquals(200, UsbAppProfile.parse(config)?.videoExceptions?.size)
+        config.getJSONArray("video_exceptions").put("com.example.overflow")
+        assertTrue(runCatching { UsbAppProfile.parse(config) }.isFailure)
+    }
+
     @Test fun genuineFirmwareUtilitiesAreAllowedWhileUnlistedSystemFileAppsDisappearAndRestore() = runBlocking {
         val owner = DeviceOwnerManager(context)
         shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
@@ -99,6 +123,7 @@ class EssentialProfilePolicyTest {
         install(files, system = true)
         install(external, system = true)
         install("com.android.phone", system = true)
+        install("com.google.android.apps.messaging", system = true, video = true)
         assertTrue(owner.dpm.setApplicationHidden(owner.adminComponent, external, true))
         val policy = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3",
             profileApps = emptySet(), utilityFamilies = setOf("calculator"),
@@ -108,6 +133,7 @@ class EssentialProfilePolicyTest {
         assertTrue(owner.isAppBlocked(falseCalculator))
         assertTrue(owner.isAppBlocked(files))
         assertFalse(owner.isAppBlocked("com.android.phone"))
+        assertFalse(owner.isAppBlocked("com.google.android.apps.messaging"))
         assertFalse(owner.setAppBlocked("com.android.phone", true))
         assertTrue(owner.isAppAllowedByPolicy(calculator, policy))
         assertFalse(owner.isAppAllowedByPolicy(falseCalculator, policy))
@@ -115,6 +141,26 @@ class EssentialProfilePolicyTest {
         assertFalse(owner.isAppBlocked(files))
         assertFalse(owner.isAppBlocked(falseCalculator))
         assertTrue(owner.isAppBlocked(external))
+    }
+
+    @Test fun aCompletedCatalogInstallCannotBeOpenedBeforeItsCurrentPolicyCanBeRead() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val packageName = "com.example.justinstalled"
+        install(packageName)
+        assertFalse(owner.isAppBlocked(packageName))
+        // A restarted installer callback without an available account must fail closed.
+        assertFalse(confirmInstalledCatalogApp(context, packageName))
+        assertTrue(owner.isAppBlocked(packageName))
+        assertTrue(confirmInstalledCatalogApp(context, context.packageName))
+    }
+
+    @Test fun runtimeResolvedFirmwareUtilitiesCanUpdateButCannotImplicitlyBeFirstInstalled() {
+        val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3", profileApps = emptySet())
+        assertTrue(CatalogUpdatePolicy.canInstall(rules, "com.vendor.stockcalculator", 1L, 2L,
+            allowFirstInstall = false, resolvedAllowed = true))
+        assertFalse(CatalogUpdatePolicy.canInstall(rules, "com.vendor.stockcalculator", null, 2L,
+            allowFirstInstall = true, resolvedAllowed = true))
     }
 
     @Test fun aUtilityVideoExceptionRequiresItsGenuineFamilyAndDoesNotGrantAnUnrelatedApp() {
@@ -128,7 +174,7 @@ class EssentialProfilePolicyTest {
             officialUtility = true, detectedVideo = true, utilityVideoException = true))
     }
 
-    private fun install(name: String, system: Boolean = false, category: String? = null) {
+    private fun install(name: String, system: Boolean = false, category: String? = null, video: Boolean = false) {
         val application = ApplicationInfo().apply {
             packageName = name
             flags = ApplicationInfo.FLAG_INSTALLED or if (system) ApplicationInfo.FLAG_SYSTEM else 0
@@ -142,7 +188,10 @@ class EssentialProfilePolicyTest {
             exported = true
         }
         val manager = shadowOf(context.packageManager)
-        manager.installPackage(PackageInfo().apply { packageName = name; applicationInfo = application; activities = arrayOf(activity) })
+        manager.installPackage(PackageInfo().apply {
+            packageName = name; applicationInfo = application; activities = arrayOf(activity)
+            if (video) requestedPermissions = arrayOf("android.permission.READ_MEDIA_VIDEO")
+        })
         val info = ResolveInfo().apply { activityInfo = activity }
         manager.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), info)
         category?.let { manager.addResolveInfoForIntent(Intent(Intent.ACTION_MAIN).addCategory(it), info) }

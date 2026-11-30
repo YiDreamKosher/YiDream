@@ -4,7 +4,7 @@ internal object CatalogUpdatePolicy {
     fun isReady(url: String, checksum: String, version: Long): Boolean = url.startsWith("https://") && checksum.matches(Regex("(?i)[a-f0-9]{64}")) && version > 0
 
     fun canInstall(policy: DevicePolicy, packageName: String, installed: Long?, available: Long,
-                   allowFirstInstall: Boolean): Boolean = policy.allowsApp(packageName) &&
+                   allowFirstInstall: Boolean, resolvedAllowed: Boolean = policy.allowsApp(packageName)): Boolean = resolvedAllowed &&
         if (installed == null) allowFirstInstall && available > 0 && policy.apps[packageName] == true
         else shouldUpdate(installed, available)
 }
