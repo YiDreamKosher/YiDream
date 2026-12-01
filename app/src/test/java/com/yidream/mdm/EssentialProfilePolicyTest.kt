@@ -22,6 +22,37 @@ import org.robolectric.annotation.Config
 class EssentialProfilePolicyTest {
     private val context get() = RuntimeEnvironment.getApplication()
 
+    @Test fun absentApplicationRulesDoNotCreateAnApplicationFailure() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val issues = mutableListOf<PolicyApplyIssue>()
+        val rules = DevicePolicy(1, mapOf("com.example.absentallowed" to true,
+            "com.example.absentblocked" to false), emptyMap(), deviceProfile = "mp3")
+        assertTrue(owner.applyRemoteAppPolicy(rules, issues::add) {})
+        assertTrue(issues.isEmpty())
+    }
+
+    @Test fun aProtectedApplicationDenialIsReportedAndTheComponentStaysAvailable() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val name = "com.android.phone"
+        install(name, system = true)
+        val issues = mutableListOf<PolicyApplyIssue>()
+        assertFalse(owner.applyRemoteAppPolicy(DevicePolicy(1, mapOf(name to false), emptyMap()), issues::add) {})
+        assertEquals(listOf(PolicyApplyIssue("critical_package_conflict", name)), issues)
+        assertFalse(owner.isAppBlocked(name))
+    }
+
+    @Test fun anInstalledStoreAllowanceReportsTheInstallationChannelConflict() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val name = "com.android.vending"
+        install(name, system = true)
+        val issues = mutableListOf<PolicyApplyIssue>()
+        assertFalse(owner.applyRemoteAppPolicy(DevicePolicy(1, mapOf(name to true), emptyMap()), issues::add) {})
+        assertEquals(listOf(PolicyApplyIssue("installation_channel_conflict", name)), issues)
+    }
+
     @Test fun modernProfileAndVideoExceptionsSurviveOfflineCachingAndRespectEmptyOwnerDefaults() {
         val json = JSONObject("""{"revision":12,"apps":{},"sites":{},"device_profile":"mp3",
             "profile_apps":["com.example.allowed"],"utility_families":[],"video_blocked":true,

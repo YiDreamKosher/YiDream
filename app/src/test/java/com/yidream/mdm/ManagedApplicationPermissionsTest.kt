@@ -25,8 +25,12 @@ class ManagedApplicationPermissionsTest {
         val actual = mutableMapOf<Pair<String, String>, Boolean>()
         val changes = mutableListOf<Triple<String, String, Int>>()
         var refuse = false
+        var stateUnavailable = false
         override fun installed(name: String) = apps[name]
-        override fun state(name: String, permission: String) = states[name to permission] ?: 0
+        override fun state(name: String, permission: String): Int {
+            check(!stateUnavailable) { "A private platform exception must not enter diagnostics" }
+            return states[name to permission] ?: 0
+        }
         override fun granted(name: String, permission: String) = actual[name to permission] ?: false
         override fun setState(name: String, permission: String, state: Int): Boolean {
             changes.add(Triple(name, permission, state))
@@ -57,6 +61,35 @@ class ManagedApplicationPermissionsTest {
 
     private fun app(name: String, signer: String = "a".repeat(64), debug: Boolean = false) =
         ManagedPermissionApp(ApkIdentity(name, 1, setOf(signer)), debug, setOf(microphone, contacts))
+
+    @Test fun refusedAndUnreadablePermissionsReportOnlyTheirCategoryPackageAndPermission() {
+        configureOwner()
+        val name = "fm.jewishmusic.application"
+        val gateway = Gateway().apply { apps[name] = app(name); refuse = true }
+        val controller = ManagedApplicationPermissions(context, gateway)
+        val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3")
+        val issues = mutableListOf<PolicyApplyIssue>()
+        assertFalse(controller.apply(rules, issues::add))
+        assertEquals(setOf(PolicyApplyIssue("permission_grant_refused", name, contacts),
+            PolicyApplyIssue("permission_grant_refused", name, microphone)), issues.toSet())
+        assertFalse(gateway.granted(name, microphone))
+        issues.clear()
+        gateway.stateUnavailable = true
+        assertFalse(controller.apply(rules, issues::add))
+        assertEquals(setOf(PolicyApplyIssue("permission_state_unavailable", name, contacts),
+            PolicyApplyIssue("permission_state_unavailable", name, microphone)), issues.toSet())
+    }
+
+    @Test fun anUntrustedMusicIdentityReportsItsPackageWithoutGrantingPermissions() {
+        configureOwner()
+        val name = "com.jtech.zemer"
+        val gateway = Gateway().apply { apps[name] = app(name) }
+        val issues = mutableListOf<PolicyApplyIssue>()
+        assertFalse(ManagedApplicationPermissions(context, gateway).apply(
+            DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3"), issues::add))
+        assertEquals(listOf(PolicyApplyIssue("permission_identity_rejected", name)), issues)
+        assertTrue(gateway.changes.isEmpty())
+    }
 
     @Test fun grantsOnlyApprovedMusicAppsAndReleasesItsOwnGrantWithoutLosingTheOriginalRuntimeDecision() {
         configureOwner()

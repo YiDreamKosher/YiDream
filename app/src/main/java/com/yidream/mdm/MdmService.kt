@@ -53,10 +53,11 @@ class MdmService(context: Context) {
         return DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
     }
 
-    internal suspend fun reportPolicy(device: Pair<String, String>, revision: Long, applied: Boolean): DevicePolicy {
+    internal suspend fun reportPolicy(device: Pair<String, String>, revision: Long, applied: Boolean,
+                                     diagnostics: JSONObject? = null): DevicePolicy {
         val requestStart = SystemClock.elapsedRealtime()
-        val result = rpc("yd_report_device_policy_v2", policyCredential(device)
-            .put("policy_revision", revision).put("applied", applied)).getJSONObject(0)
+        val result = PolicyReportProtocol.send(revision, applied, diagnostics,
+            credential = { policyCredential(device) }, request = { name, body -> rpc(name, body) }).getJSONObject(0)
         return DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
     }
 

@@ -26,30 +26,52 @@ internal class ManagedApplicationPermissions(
 ) {
     private val preferences = context.getSharedPreferences("yidream_music_permission_grants", Context.MODE_PRIVATE)
 
-    fun apply(policy: DevicePolicy): Boolean {
-        if (!DeviceOwnerManager(context).isDeviceOwner()) return false
+    fun apply(policy: DevicePolicy, reportIssue: (PolicyApplyIssue) -> Unit = {}): Boolean {
+        if (!DeviceOwnerManager(context).isDeviceOwner()) {
+            reportIssue(PolicyApplyIssue("not_device_owner"))
+            return false
+        }
         var applied = true
         for (name in musicPackages) {
             val owner = DeviceOwnerManager(context)
             if (!owner.isAppAllowedByPolicy(name, policy) || owner.isAppBlocked(name)) continue
             val app = gateway.installed(name) ?: continue
             if (app.runtimePermissions.isEmpty()) continue
-            if (!trustApprovedInstallation(name, app)) { applied = false; continue }
+            if (!trustApprovedInstallation(name, app, reportIssue)) {
+                applied = false
+                continue
+            }
             val saved = runCatching { JSONObject(preferences.getString("previous:$name", "{}")!!) }.getOrNull()
-            if (saved == null) { applied = false; continue }
+            if (saved == null) {
+                reportIssue(PolicyApplyIssue("local_cache_failed", name))
+                applied = false
+                continue
+            }
             // Foreground location/audio permission is considered before a background counterpart.
             for (permission in app.runtimePermissions.sortedWith(compareBy<String> { "BACKGROUND" in it }.thenBy { it })) {
                 val before = runCatching { gateway.state(name, permission) }.getOrNull()
-                if (before == null) { applied = false; continue }
+                if (before == null) {
+                    reportIssue(PolicyApplyIssue("permission_state_unavailable", name, permission))
+                    applied = false
+                    continue
+                }
                 if (before == DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED) {
-                    if (!runCatching { gateway.granted(name, permission) }.getOrDefault(false)) applied = false
+                    if (!runCatching { gateway.granted(name, permission) }.getOrDefault(false)) {
+                        reportIssue(PolicyApplyIssue("permission_grant_refused", name, permission))
+                        applied = false
+                    }
                     continue
                 }
                 if (!saved.has(permission)) {
                     val originallyGranted = runCatching { gateway.granted(name, permission) }.getOrNull()
-                    if (originallyGranted == null) { applied = false; continue }
+                    if (originallyGranted == null) {
+                        reportIssue(PolicyApplyIssue("permission_state_unavailable", name, permission))
+                        applied = false
+                        continue
+                    }
                     saved.put(permission, JSONObject().put("state", before).put("granted", originallyGranted))
                     if (!preferences.edit().putString("previous:$name", saved.toString()).commit()) {
+                        reportIssue(PolicyApplyIssue("local_cache_failed", name, permission))
                         applied = false
                         continue
                     }
@@ -59,7 +81,10 @@ internal class ManagedApplicationPermissions(
                         gateway.state(name, permission) == DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED &&
                         gateway.granted(name, permission)
                 }.getOrDefault(false)
-                if (!granted) applied = false
+                if (!granted) {
+                    reportIssue(PolicyApplyIssue("permission_grant_refused", name, permission))
+                    applied = false
+                }
             }
         }
         return applied
@@ -91,13 +116,22 @@ internal class ManagedApplicationPermissions(
         }
     }
 
-    private fun trustApprovedInstallation(name: String, app: ManagedPermissionApp): Boolean {
-        if (app.debuggable || app.identity.packageName != name || app.identity.signers.isEmpty()) return false
-        if (name == "com.jtech.zemer" && ZEMER_SIGNER !in (app.identity.signers + app.identity.signingHistory)) return false
-        if (preferences.contains("signers:$name")) return matchesSavedIdentity(name, app.identity)
+    private fun trustApprovedInstallation(
+        name: String, app: ManagedPermissionApp, reportIssue: (PolicyApplyIssue) -> Unit
+    ): Boolean {
+        val trusted = !app.debuggable && app.identity.packageName == name && app.identity.signers.isNotEmpty() &&
+            (name != "com.jtech.zemer" || ZEMER_SIGNER in (app.identity.signers + app.identity.signingHistory)) &&
+            (!preferences.contains("signers:$name") || matchesSavedIdentity(name, app.identity))
+        if (!trusted) {
+            reportIssue(PolicyApplyIssue("permission_identity_rejected", name))
+            return false
+        }
+        if (preferences.contains("signers:$name")) return true
         // Zing/24Six inherit the administrator-approved installed identity. Subsequent
         // replacements must preserve that identity or PackageManager's verified key lineage.
-        return preferences.edit().putStringSet("signers:$name", app.identity.signers).commit()
+        val stored = preferences.edit().putStringSet("signers:$name", app.identity.signers).commit()
+        if (!stored) reportIssue(PolicyApplyIssue("local_cache_failed", name))
+        return stored
     }
 
     private fun matchesSavedIdentity(name: String, identity: ApkIdentity): Boolean {

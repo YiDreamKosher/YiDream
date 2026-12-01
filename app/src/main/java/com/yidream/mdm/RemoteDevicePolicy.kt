@@ -347,7 +347,10 @@ internal object RemoteDevicePolicy {
             check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
             if ((current(context)?.revision ?: 0) > policy.revision) return PolicySync.Unavailable
 
-            val applied = owner.applyRemoteAppPolicy(policy) {
+            val diagnostics = PolicyApplyDiagnostics()
+            val protectionIssues = PolicyProtectionCheck.inspect(context)
+            protectionIssues.forEach(diagnostics::record)
+            val applied = owner.applyRemoteAppPolicy(policy, reportIssue = diagnostics::record) {
                 currentCoroutineContext().ensureActive()
                 check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
             }
@@ -363,8 +366,10 @@ internal object RemoteDevicePolicy {
                 .putString("policy", policy.copy(temporarySites = emptyMap()).toJson().toString())
                 .remove("confirmed_policy")
                 .commit()
+            if (!stored) diagnostics.record(PolicyApplyIssue("local_cache_failed"))
             val report = try {
-                service.reportPolicy(device, policy.revision, applied && stored)
+                service.reportPolicy(device, policy.revision,
+                    applied && stored && protectionIssues.isEmpty(), diagnostics.toJson())
             } catch (error: Exception) {
                 if (error is CancellationException || error.message == "APP_ACCESS_DENIED" ||
                     error.message == "SESSION_CHANGED" || error.message == "SESSION_EXPIRED" ||

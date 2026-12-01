@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="protection_debugging_not_blocked">USB debugging has not been confirmed as locked.</string>
+  <string name="protection_unknown_sources_not_blocked">Blocking outside installations has not been confirmed.</string>
+  <string name="protection_app_updates_blocked">Android is also blocking approved app updates.</string>
+  <string name="protection_maintenance_key_missing">Your administrator needs to configure the maintenance code.</string>
+  <string name="protection_state_unavailable">The Android security settings could not be checked.</string>
+</resources>
