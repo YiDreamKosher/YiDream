@@ -1,0 +1,8 @@
+<resources>
+    <string name="home_updates_title">אַפּ־דערהייַנטיקונגען</string>
+    <string name="home_updates_all">אַלץ דערהייַנטיקן</string>
+    <string name="home_updates_installing">דערהייַנטיקט…</string>
+    <string name="home_updates_version">ווערסיע %1$s איז פֿאַראַן</string>
+    <string name="home_updates_interrupted">די דערהייַנטיקונגען זענען איבערגעריסן געוואָרן. קאָנטראָלירט די פֿאַרבינדונג און פּרובירט ווידער.</string>
+    <string name="home_updates_retry">אַן אַפּ האָט זיך נישט געקענט דערהייַנטיקן. פּרובירט שפּעטער ווידער.</string>
+</resources>

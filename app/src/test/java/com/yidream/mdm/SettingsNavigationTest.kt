@@ -66,7 +66,7 @@ class SettingsNavigationTest {
         }
     }
 
-    @Test fun remoteMp3SectionsHideTheirTabsAndHomeShortcutsAndCanBeEnabledIndependently() {
+    @Test fun remoteMp3SectionsHideTheirTabsAndCanBeEnabledIndependently() {
         fun update(policy: DevicePolicy) {
             MainActivity::class.java.getDeclaredMethod("updateRequestNavigation", DevicePolicy::class.java)
                 .apply { isAccessible = true }.invoke(activity, policy)
@@ -75,7 +75,7 @@ class SettingsNavigationTest {
         val mp3 = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3")
         update(mp3)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.pageHome).visibility)
-        listOf(R.id.tabStore, R.id.tabSites, R.id.homeOpenStore, R.id.homeOpenSites).forEach {
+        listOf(R.id.tabStore, R.id.tabSites).forEach {
             assertEquals(View.GONE, activity.findViewById<View>(it).visibility)
         }
         val pager = activity.findViewById<SwipeWorkspaceLayout>(R.id.workspacePager)
@@ -106,18 +106,13 @@ class SettingsNavigationTest {
     }
 
     @Test fun productBrandStaysInToolbarAndExistingSettingsActionsRemainAvailable() {
-        val home = activity.findViewById<ViewGroup>(R.id.pageHome)
-        val logo = activity.findViewById<View>(R.id.homeLogo)
-        assertSame(logo, home.findViewById<View>(R.id.homeLogo))
         val toolbar = activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.workspaceToolbar)
         assertEquals("YiDream", toolbar.title.toString())
         assertNotNull(toolbar.logo)
         assertTrue(toolbar.isShown)
-        assertFalse("The page must not repeat the toolbar branding", logo.isShown)
         listOf(R.id.tabStore, R.id.tabSites, R.id.tabSettings).forEach { tab ->
             activity.findViewById<View>(tab).performClick()
             assertTrue("The product toolbar stays available across pages", toolbar.isShown)
-            assertFalse("The page must not repeat the toolbar branding", logo.isShown)
         }
         listOf(R.id.sectionAppearance, R.id.languageRow, R.id.sectionAbout,
             R.id.sectionFilter, R.id.settingsContactContent).forEach { id ->
@@ -126,7 +121,7 @@ class SettingsNavigationTest {
     }
 
     @Test fun filterRemovalStillRequiresTheAdministratorUnlockCode() {
-        activity.findViewById<View>(R.id.homeOpenSettings).performClick()
+        activity.findViewById<View>(R.id.tabSettings).performClick()
         activity.findViewById<View>(R.id.settingsOpenSupport).performClick()
         activity.findViewById<View>(R.id.settingsOpenFilter).performClick()
         activity.findViewById<View>(R.id.rowRemoveFilter).performClick()
@@ -183,7 +178,7 @@ class SettingsNavigationTest {
     }
 
     @Test fun restoredSubmenuWaitsForAccountValidationAndKeepsItsDestination() {
-        activity.findViewById<View>(R.id.homeOpenSettings).performClick()
+        activity.findViewById<View>(R.id.tabSettings).performClick()
         activity.findViewById<View>(R.id.settingsOpenLanguage).performClick()
         val state = Bundle()
         controller.saveInstanceState(state).pause().stop().destroy()
@@ -197,7 +192,7 @@ class SettingsNavigationTest {
     }
 
     @Test fun restoredSettingsNeverAppearWhenAccountValidationFails() {
-        activity.findViewById<View>(R.id.homeOpenSettings).performClick()
+        activity.findViewById<View>(R.id.tabSettings).performClick()
         activity.findViewById<View>(R.id.settingsOpenAccount).performClick()
         val state = Bundle()
         controller.saveInstanceState(state).pause().stop().destroy()

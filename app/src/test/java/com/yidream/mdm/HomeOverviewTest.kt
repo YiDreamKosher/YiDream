@@ -6,9 +6,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.ResolveInfo
 import android.os.Looper
+import android.os.UserManager
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
 import org.junit.After
 import org.junit.Assert.*
@@ -16,7 +16,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -27,7 +26,9 @@ class HomeOverviewTest {
     private lateinit var lifecycle: ActivityController<MainActivity>
     private lateinit var activity: MainActivity
     private lateinit var overview: HomeOverviewController
-    private val target get() = activity.findViewById<LinearLayout>(R.id.homeAppsContent)
+    private val target get() = activity.findViewById<ViewGroup>(R.id.pageHome)
+    private val title get() = activity.findViewById<TextView>(R.id.homeProtectionTitle).text.toString()
+    private val profile get() = activity.findViewById<TextView>(R.id.homeProfileName).text.toString()
 
     @Before fun launch() {
         AppAccountDependencies.factory = { FakeAppAccountClient(savedSession = true) }
@@ -61,32 +62,50 @@ class HomeOverviewTest {
             ResolveInfo().apply { activityInfo = entry })
     }
 
-    @Test fun unknownPolicyShowsASyncNoticeWithoutInventedApps() {
+    @Test fun unknownPolicyShowsPreparationInsteadOfInventedProtectionOrApps() {
         install("com.waze", "Waze")
         overview.refresh(null)
-        assertEquals(listOf(activity.getString(R.string.home_apps_waiting)), labels())
-        assertFalse(descendants(target).any { it.isClickable })
+        assertEquals(activity.getString(R.string.home_material_waiting_title), title)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.homeProfileCard).visibility)
+        assertFalse(labels().contains("Waze"))
+        assertFalse("Home has no second set of navigation shortcuts", descendants(target).any { it.isClickable })
     }
 
-    @Test fun mp3OverviewListsOnlyInstalledAllowedAppsAndReevaluatesPolicyChanges() {
+    @Test fun profileChangesRefreshTheSummaryWithoutAddingAnInstalledAppGrid() {
         install("com.rhmsoft.pulsar", "Pulsar")
         install("com.waze", "Waze")
-        install("com.example.unapproved", "Unapproved")
-        install("com.android.vending", "Play Store")
         overview.refresh(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3"))
-        assertEquals(listOf("Pulsar"), labels())
-        overview.refresh(DevicePolicy(2, mapOf("com.rhmsoft.pulsar" to false), emptyMap(), deviceProfile = "qin"))
-        assertEquals(listOf("Waze"), labels())
-        overview.refresh(DevicePolicy(3, mapOf("com.example.unapproved" to true), emptyMap(), deviceProfile = "mp3"))
-        assertEquals(setOf("Pulsar", "Unapproved"), labels().toSet())
-        assertEquals("Small 2.8 inch screens use one column", 2, target.childCount)
+        assertEquals("MP3", profile)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.homeProfileCard).visibility)
+        assertEquals(activity.getString(R.string.home_material_not_configured_title), title)
+        overview.refresh(DevicePolicy(2, emptyMap(), emptyMap(), deviceProfile = "qin"))
+        assertEquals("Qin", profile)
+        assertFalse(labels().any { it in setOf("Pulsar", "Waze") })
+        assertFalse(descendants(target).any { it.isClickable })
+        assertNotNull("Real update cards have their own mount point", target.findViewById<View>(R.id.homeUpdatesContent))
     }
 
-    @Test fun appShortcutFailsClosedWhenItsPolicyCannotBeConfirmedAtTapTime() {
-        install("com.waze", "Waze")
+    @Test fun protectionClaimRequiresTheOwnerAndCompatibleInstallationRestrictions() {
+        val owner = DeviceOwnerManager(activity)
+        val policy = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3")
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        overview.refresh(policy)
+        assertEquals(activity.getString(R.string.home_material_attention_title), title)
+        owner.dpm.addUserRestriction(owner.adminComponent, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        owner.dpm.addUserRestriction(owner.adminComponent, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+        overview.refresh(policy)
+        assertEquals(activity.getString(R.string.home_material_protected_title), title)
+        // A legacy all-installations lock breaks the supported update path and must not be called healthy.
+        owner.dpm.addUserRestriction(owner.adminComponent, UserManager.DISALLOW_INSTALL_APPS)
+        overview.refresh(policy)
+        assertEquals(activity.getString(R.string.home_material_attention_title), title)
+    }
+
+    @Test fun unavailableProfileNeverRetainsThePreviousProfileLabel() {
         overview.refresh(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin"))
-        val tile = descendants(target).single { it.isClickable }
-        assertTrue(tile.performClick())
-        assertNull(shadowOf(activity).nextStartedActivity)
+        assertEquals("Qin", profile)
+        overview.refresh(null)
+        assertEquals("", profile)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.homeProfileCard).visibility)
     }
 }

@@ -1,7 +1,7 @@
 {
-  "versionCode": 27,
-  "versionName": "v6.6.0",
+  "versionCode": 28,
+  "versionName": "v6.7.0",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Native Material 3 design with light and dark themes, compact screens and accessible controls. Owner-editable MP3 and Qin app lists, per-device exceptions and video-app controls. MP3 keeps the twelve selected apps plus Phone and SMS; other nonessential user apps are hidden while the filter is active. The selected music apps receive Android-grantable runtime permissions when authorized. Account gates, signed updates and USB preparation safeguards remain enforced."
+  "changelog": "Accueil Material 3 simplifié : état du filtre, profil de l’appareil et mises à jour des applications déjà installées et autorisées. Navigation par onglets et balayage, avec les sections désactivées masquées. Nouveau filigrane Kosher rond et facultatif sur le fond d’écran d’accueil, avec aperçu avant application. Les protections du compte, du filtre et des mises à jour signées sont conservées."
 }

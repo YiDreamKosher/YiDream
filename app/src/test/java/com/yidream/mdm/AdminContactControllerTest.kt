@@ -55,7 +55,7 @@ class AdminContactControllerTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun contactSubmenuPreviewKeepsContactAndInformationActions() {
-        activity.findViewById<View>(R.id.homeOpenSettings).performClick()
+        activity.findViewById<View>(R.id.tabSettings).performClick()
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsMenu).visibility)
         activity.findViewById<View>(R.id.settingsOpenSupport).performClick()
         activity.findViewById<View>(R.id.settingsOpenContact).performClick()

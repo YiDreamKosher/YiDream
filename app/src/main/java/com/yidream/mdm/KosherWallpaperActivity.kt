@@ -8,10 +8,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,6 +26,7 @@ class KosherWallpaperActivity : AppCompatActivity() {
     private lateinit var preview: KosherWallpaperPreview
     private var image: Bitmap? = null
     private var busy = false
+    private var options = KosherWallpaperOptions()
     private val account by lazy { AppAccountDependencies.factory(this) }
     private val backgroundFile get() = File(filesDir, "kosher_wallpaper_background.png")
     private val chooseImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -35,6 +38,12 @@ class KosherWallpaperActivity : AppCompatActivity() {
         if (!signedIn()) { returnToAccount(); return }
         setContentView(R.layout.activity_kosher_wallpaper)
         preview = findViewById(R.id.kosherWallpaperPreview)
+        val savedOptions = KosherWallpaperState(this).options
+        options = if (savedInstanceState == null) savedOptions else KosherWallpaperOptions(
+            KosherSealDesign.restore(savedInstanceState.getString("sealDesign")),
+            KosherSealPosition.restore(savedInstanceState.getString("sealPosition")),
+            savedInstanceState.getInt("sealIntensity", savedOptions.boundedIntensity))
+        bindOptions()
         findViewById<View>(R.id.kosherWallpaperBack).setOnClickListener { finish() }
         findViewById<View>(R.id.kosherWallpaperChooseImage).setOnClickListener {
             runCatching { chooseImage.launch("image/*") }.onFailure { showError(R.string.kosher_wallpaper_image_unavailable) }
@@ -54,6 +63,64 @@ class KosherWallpaperActivity : AppCompatActivity() {
                 setBusy(false)
             }
         }
+    }
+
+    private fun bindOptions() {
+        findViewById<View>(R.id.kosherWallpaperDesign).setOnClickListener {
+            if (busy) return@setOnClickListener
+            val designs = KosherSealDesign.values()
+            MaterialAlertDialogBuilder(this).setTitle(R.string.kosher_wallpaper_design_title)
+                .setSingleChoiceItems(designs.map { getString(it.label) }.toTypedArray(), options.design.ordinal) { dialog, index ->
+                    options = options.copy(design = designs[index])
+                    renderOptions()
+                    dialog.dismiss()
+                }.setNegativeButton(android.R.string.cancel, null).show()
+        }
+        findViewById<View>(R.id.kosherWallpaperPosition).setOnClickListener {
+            if (busy) return@setOnClickListener
+            val labels = arrayOf(getString(R.string.kosher_wallpaper_bottom), getString(R.string.kosher_wallpaper_center))
+            MaterialAlertDialogBuilder(this).setTitle(R.string.kosher_wallpaper_position_title)
+                .setSingleChoiceItems(labels, options.position.ordinal) { dialog, index ->
+                    options = options.copy(position = KosherSealPosition.values()[index])
+                    renderOptions()
+                    dialog.dismiss()
+                }.setNegativeButton(android.R.string.cancel, null).show()
+        }
+        findViewById<SeekBar>(R.id.kosherWallpaperIntensity).apply {
+            min = 8
+            max = 55
+            progress = options.boundedIntensity
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                    if (fromUser && !busy) {
+                        options = options.copy(intensity = progress)
+                        renderOptions()
+                    }
+                }
+            })
+        }
+        renderOptions()
+    }
+
+    private fun renderOptions() {
+        preview.options = options
+        findViewById<TextView>(R.id.kosherWallpaperDesign).text =
+            getString(R.string.kosher_wallpaper_design, getString(options.design.label))
+        findViewById<TextView>(R.id.kosherWallpaperPosition).text =
+            getString(R.string.kosher_wallpaper_position, getString(
+                if (options.position == KosherSealPosition.BOTTOM) R.string.kosher_wallpaper_bottom else R.string.kosher_wallpaper_center))
+        val intensity = getString(R.string.kosher_wallpaper_intensity, options.boundedIntensity)
+        findViewById<TextView>(R.id.kosherWallpaperIntensityLabel).text = intensity
+        findViewById<View>(R.id.kosherWallpaperIntensity).contentDescription = intensity
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("sealDesign", options.design.name)
+        outState.putString("sealPosition", options.position.name)
+        outState.putInt("sealIntensity", options.boundedIntensity)
+        super.onSaveInstanceState(outState)
     }
 
     private fun loadImage(uri: Uri) {
@@ -89,9 +156,11 @@ class KosherWallpaperActivity : AppCompatActivity() {
 
     private fun apply() {
         if (busy) return
+        if (!signedIn()) { returnToAccount(); return }
         setBusy(true)
         // A detached copy avoids racing the preview bitmap when the activity closes.
         val source = image?.copy(Bitmap.Config.ARGB_8888, false)
+        val selectedOptions = options
         lifecycleScope.launch {
             val success = try {
                 withContext(Dispatchers.IO) {
@@ -100,10 +169,12 @@ class KosherWallpaperActivity : AppCompatActivity() {
                         val display = resources.displayMetrics
                         val width = wallpaper.desiredMinimumWidth.takeIf { it > 0 } ?: display.widthPixels
                         val height = wallpaper.desiredMinimumHeight.takeIf { it > 0 } ?: display.heightPixels
-                        val bitmap = KosherWallpaper.render(width, height, source)
+                        val bitmap = KosherWallpaper.render(this@KosherWallpaperActivity, width, height, source, selectedOptions)
                         try {
+                            val state = KosherWallpaperState(this@KosherWallpaperActivity)
                             KosherWallpaperInstaller(SystemHomeWallpaperGateway(this@KosherWallpaperActivity),
-                                KosherWallpaperState(this@KosherWallpaperActivity)).apply(bitmap)
+                                state).apply(bitmap)
+                            state.options = selectedOptions
                         } finally { bitmap.recycle() }
                     }.isSuccess
                 }
@@ -127,7 +198,8 @@ class KosherWallpaperActivity : AppCompatActivity() {
 
     private fun setBusy(value: Boolean) {
         busy = value
-        listOf(R.id.kosherWallpaperChooseImage, R.id.kosherWallpaperDefault, R.id.kosherWallpaperApply)
+        listOf(R.id.kosherWallpaperChooseImage, R.id.kosherWallpaperDefault, R.id.kosherWallpaperApply,
+            R.id.kosherWallpaperDesign, R.id.kosherWallpaperPosition, R.id.kosherWallpaperIntensity)
             .forEach { findViewById<View>(it).isEnabled = !value }
         findViewById<TextView>(R.id.kosherWallpaperStatus).setText(if (value) R.string.kosher_wallpaper_wait else R.string.kosher_wallpaper_home_only)
     }

@@ -116,7 +116,7 @@ class DesignPreservationTest {
     fun allScreensAndExistingActionsRemainAccessibleAndHaveNativePreviews() {
         layout(360, 800)
         assertPage(R.id.pageHome)
-        listOf(R.id.homeOpenStore, R.id.homeOpenSites, R.id.homeOpenSettings).forEach(::assertAction)
+        listOf(R.id.tabStore, R.id.tabSites, R.id.tabSettings).forEach(::assertAction)
         assertNotNull(activity.findViewById<TextView>(R.id.homeStatus))
         capture("home", 360, 800)
 
@@ -180,15 +180,15 @@ class DesignPreservationTest {
         shadowOf(Looper.getMainLooper()).idle()
         capture("settings-about", 360, 800)
 
-        // Exercise the three real Home shortcuts, without invoking a remote action.
+        // The persistent top tabs remain the single entry points, without a second set of Home shortcuts.
         select(R.id.tabHome, R.id.pageHome)
-        activity.findViewById<View>(R.id.homeOpenStore).performClick()
+        activity.findViewById<View>(R.id.tabStore).performClick()
         assertPage(R.id.pageStore)
         select(R.id.tabHome, R.id.pageHome)
-        activity.findViewById<View>(R.id.homeOpenSites).performClick()
+        activity.findViewById<View>(R.id.tabSites).performClick()
         assertPage(R.id.pageSites)
         select(R.id.tabHome, R.id.pageHome)
-        activity.findViewById<View>(R.id.homeOpenSettings).performClick()
+        activity.findViewById<View>(R.id.tabSettings).performClick()
         assertPage(R.id.pageSettings)
         assertFalse("Preview navigation must never pair a real device", MdmService(activity).paired)
     }

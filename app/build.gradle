@@ -11,8 +11,8 @@ android {
         applicationId "com.yidream.mdm"
         minSdk 26
         targetSdk 34
-        versionCode 27
-        versionName "v6.6.0"
+        versionCode 28
+        versionName "v6.7.0"
     }
 
     signingConfigs {

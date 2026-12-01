@@ -4,7 +4,7 @@
     <item name="kosherWatermarkConfigure" type="id" />
     <item name="kosherWatermarkRemove" type="id" />
     <string name="kosher_wallpaper_title">Filigrane Kosher</string>
-    <string name="kosher_wallpaper_summary">Personnalisez le fond d’accueil avec la mention « Kosher ».</string>
+    <string name="kosher_wallpaper_summary">Ajoutez un cachet rond YiDream au fond de votre écran d’accueil.</string>
     <string name="kosher_wallpaper_configure">Personnaliser le filigrane</string>
     <string name="kosher_wallpaper_remove">Choisir un autre fond d’écran</string>
     <string name="kosher_wallpaper_active">Fond Kosher appliqué à l’accueil.</string>
@@ -22,4 +22,14 @@
     <string name="kosher_wallpaper_applied">Fond Kosher appliqué à l’accueil.</string>
     <string name="kosher_wallpaper_apply_failed">Le fond n’a pas pu être appliqué. Réessayez depuis cet aperçu.</string>
     <string name="kosher_wallpaper_image_unavailable">Cette image ne peut pas être utilisée. Choisissez une autre image ou le fond YiDream.</string>
+    <string name="kosher_wallpaper_classic">Classique</string>
+    <string name="kosher_wallpaper_beaded">Perlé</string>
+    <string name="kosher_wallpaper_minimal">Épuré</string>
+    <string name="kosher_wallpaper_design_title">Choisir un dessin</string>
+    <string name="kosher_wallpaper_design">Dessin : %1$s</string>
+    <string name="kosher_wallpaper_position_title">Position du filigrane</string>
+    <string name="kosher_wallpaper_position">Position : %1$s</string>
+    <string name="kosher_wallpaper_bottom">En bas</string>
+    <string name="kosher_wallpaper_center">Au centre</string>
+    <string name="kosher_wallpaper_intensity">Intensité : %1$d %%</string>
 </resources>

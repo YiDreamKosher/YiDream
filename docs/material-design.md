@@ -6,6 +6,14 @@ The top navigation retains the existing fixed tabs, horizontal swipe behavior, d
 
 The native Material Components Views library remains supported in maintenance mode. This change keeps the current stable dependency to preserve Android 8 compatibility and the existing device-owner/account controllers. It does not introduce a parallel Compose navigation or authentication system.
 
+## v6.7 approved preview
+
+The home screen now concentrates on the verified protection state and the last received MP3 or Qin profile. It has no installed-app launcher grid or duplicate navigation shortcuts. Available application and website sections remain in the top tabs and swipe sequence only when the device policy permits them.
+
+The home update section lists only approved applications already installed on the device with a higher, verified catalogue version. A single explicit update action uses the existing package and certificate checks; it does not enable catalogue access or new installations when the app-store section is disabled.
+
+The optional home-wallpaper mark uses an original circular YiDream seal with outlined Hebrew lettering. Its preview and explicit apply step affect only the system home wallpaper. Updating the APK never replaces the user's wallpaper automatically. Font attribution and SIL OFL 1.1 notices for Noto Serif Hebrew and Roboto are bundled in the app's open-source assets.
+
 ## License
 
 Material Components for Android is Copyright 2015 The Android Open Source Project and is licensed under Apache License 2.0. Its complete license is included in the distributed app at `assets/open-source/material-components-LICENSE.txt`.

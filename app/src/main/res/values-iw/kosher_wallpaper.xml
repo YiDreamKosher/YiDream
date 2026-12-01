@@ -1,6 +1,6 @@
 <resources>
     <string name="kosher_wallpaper_title">סימן מים Kosher</string>
-    <string name="kosher_wallpaper_summary">הוסיפו את הכיתוב Kosher לרקע מסך הבית.</string>
+    <string name="kosher_wallpaper_summary">הוסיפו חותמת YiDream עגולה לרקע מסך הבית.</string>
     <string name="kosher_wallpaper_configure">התאמת סימן המים</string>
     <string name="kosher_wallpaper_remove">בחירת רקע אחר</string>
     <string name="kosher_wallpaper_active">רקע Kosher הוגדר במסך הבית.</string>
@@ -18,4 +18,14 @@
     <string name="kosher_wallpaper_applied">רקע Kosher הוגדר במסך הבית.</string>
     <string name="kosher_wallpaper_apply_failed">לא ניתן להגדיר את הרקע. נסו שוב מתצוגה זו.</string>
     <string name="kosher_wallpaper_image_unavailable">לא ניתן להשתמש בתמונה. בחרו תמונה אחרת או את רקע YiDream.</string>
+    <string name="kosher_wallpaper_classic">קלאסי</string>
+    <string name="kosher_wallpaper_beaded">פנינים</string>
+    <string name="kosher_wallpaper_minimal">מינימלי</string>
+    <string name="kosher_wallpaper_design_title">בחירת עיצוב</string>
+    <string name="kosher_wallpaper_design">עיצוב: %1$s</string>
+    <string name="kosher_wallpaper_position_title">מיקום סימן המים</string>
+    <string name="kosher_wallpaper_position">מיקום: %1$s</string>
+    <string name="kosher_wallpaper_bottom">למטה</string>
+    <string name="kosher_wallpaper_center">במרכז</string>
+    <string name="kosher_wallpaper_intensity">עוצמה: %1$d%%</string>
 </resources>
