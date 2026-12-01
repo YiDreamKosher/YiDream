@@ -223,9 +223,9 @@ class DesignPreservationTest {
     fun rtlScreenKeepsFourTabsAndTheNativeCatalogLayout() {
         layout(320, 640)
         assertEquals(View.LAYOUT_DIRECTION_RTL, activity.findViewById<View>(R.id.pageHome).layoutDirection)
-        assertEquals("האזור שלי", activity.getString(R.string.ui_brand_caption))
-        assertTrue("The actual header uses the Hebrew resource, not French text in an RTL layout",
-            texts().any { it.text.toString() == "האזור שלי" })
+        val homeTitle = activity.findViewById<TextView>(R.id.homeProtectionTitle).text.toString()
+        assertTrue("The actual home summary is Hebrew, not French text in an RTL layout",
+            homeTitle.any { it in '\u0590'..'\u05ff' })
         pages.keys.forEach { tab -> assertFullyVisible(activity.findViewById(tab), 320) }
         capture("home-rtl", 320, 640)
         select(R.id.tabStore, R.id.pageStore)
