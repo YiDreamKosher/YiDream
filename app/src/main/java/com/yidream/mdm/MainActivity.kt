@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity() {
         visiblePolicy = policy
         if (storeChanged && !storeAvailable) portal.pauseStoreUpdates()
         homeOverview.refresh(policy)
-        homeAppUpdates.refresh()
+        if (appsChanged || previous?.revision != policy.revision) homeAppUpdates.refresh()
         when {
             webChanged || storeChanged || (sitesChanged && selectedTab == "sites") ||
                 (appsChanged && selectedTab == "store") -> selectTab(selectedTab)

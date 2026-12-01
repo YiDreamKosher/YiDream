@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.os.UserManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -98,6 +99,38 @@ class MaterialUiPreviewTest {
         assertNotNull(activity.findViewById<View>(R.id.languageRow))
         assertFalse(MdmService(activity).paired)
         capture(activity, "material-small-large-font", 240, 320)
+    }
+
+    @Test fun approvedMp3HomeHasNoDisabledSectionsOrDuplicateLauncherActions() {
+        val activity = launch(signedIn = true)
+        protectedHome(activity, "mp3")
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.tabStore).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.tabSites).visibility)
+        assertEquals(activity.getString(R.string.home_material_protected_title),
+            activity.findViewById<TextView>(R.id.homeProtectionTitle).text)
+        assertEquals("MP3", activity.findViewById<TextView>(R.id.homeProfileName).text)
+        capture(activity, "material-home-mp3", 360, 800)
+    }
+
+    @Test
+    @Config(qualifiers = "he-w240dp-h320dp-mdpi")
+    fun compactHebrewHomePreservesProfileVisibilityAndNativeRightToLeftLayout() {
+        val activity = launch(signedIn = true)
+        protectedHome(activity, "mp3")
+        assertEquals(View.LAYOUT_DIRECTION_RTL, activity.resources.configuration.layoutDirection)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.tabStore).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.tabSites).visibility)
+        assertTrue(activity.findViewById<View>(R.id.tabSettings).hasOnClickListeners())
+        capture(activity, "material-home-mp3-hebrew-small", 240, 320)
+    }
+
+    private fun protectedHome(activity: MainActivity, profile: String) {
+        val owner = DeviceOwnerManager(activity)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        owner.dpm.addUserRestriction(owner.adminComponent, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        owner.dpm.addUserRestriction(owner.adminComponent, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+        MainActivity::class.java.getDeclaredMethod("updateRequestNavigation", DevicePolicy::class.java)
+            .apply { isAccessible = true }.invoke(activity, DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = profile))
     }
 
     private fun capture(activity: MainActivity, name: String, width: Int, height: Int) {
