@@ -1,7 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "v6.7.0",
+  "versionCode": 29,
+  "versionName": "v6.7.1",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Accueil Material 3 simplifié : état du filtre, profil de l’appareil et mises à jour des applications déjà installées et autorisées. Navigation par onglets et balayage, avec les sections désactivées masquées. Nouveau filigrane Kosher rond et facultatif sur le fond d’écran d’accueil, avec aperçu avant application. Les protections du compte, du filtre et des mises à jour signées sont conservées."
+  "changelog": "Diagnostic précis des règles et des autorisations qu’Android refuse d’appliquer, visible dans YiDream Suite. L’accueil explique les réglages de protection à vérifier. Les applis exclues restent masquées et les règles de sécurité restent actives."
 }

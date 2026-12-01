@@ -165,8 +165,15 @@ class DeviceOwnerManager(private val context: Context) {
     }
 
     /** Preserve unrelated blocks and restore only packages hidden by the selected profile. */
-    internal suspend fun applyRemoteAppPolicy(policy: DevicePolicy, ensureCurrent: suspend () -> Unit): Boolean {
-        if (!isDeviceOwner()) return false
+    internal suspend fun applyRemoteAppPolicy(
+        policy: DevicePolicy,
+        reportIssue: (PolicyApplyIssue) -> Unit = {},
+        ensureCurrent: suspend () -> Unit
+    ): Boolean {
+        if (!isDeviceOwner()) {
+            reportIssue(PolicyApplyIssue("not_device_owner"))
+            return false
+        }
         val baseline = policy.effectiveProfileApps
         val inventory = ProfileInstalledApplications(context)
         val protected = criticalPackages()
@@ -185,30 +192,49 @@ class DeviceOwnerManager(private val context: Context) {
                 // Phone/SMS and other essential components are intentionally retained.
                 // A disallowed browser used as WebView remains an unenforceable conflict.
                 if (explicit == false || (name in knownBrowsers && name in inventory.launchable &&
-                        !policy.permitsVideoPackage(name, name in inventory.videos))) applied = false
+                        !policy.permitsVideoPackage(name, name in inventory.videos))) {
+                    reportIssue(PolicyApplyIssue("critical_package_conflict", name))
+                    applied = false
+                }
                 continue
             }
             val app = installedApp(name) ?: continue
             if (name in stores) {
-                if (explicit == true || (explicit == false && !setAppBlocked(name, true))) applied = false
+                if (explicit == true) {
+                    reportIssue(PolicyApplyIssue("installation_channel_conflict", name))
+                    applied = false
+                } else if (explicit == false && !setAppBlocked(name, true)) {
+                    reportIssue(PolicyApplyIssue("hide_refused", name))
+                    applied = false
+                }
                 continue
             }
             if (!canManageApp(app, baseline != null || name in tracked)) {
-                if (explicit != null) applied = false
+                if (explicit != null) {
+                    reportIssue(PolicyApplyIssue("unmanaged_package_conflict", name))
+                    applied = false
+                }
                 continue
             }
             val allowed = policy.allowsResolvedApp(name,
                 inventory.officialUtility(name, policy.effectiveUtilityFamilies), name in inventory.videos,
                 inventory.officialUtility(name, policy.effectiveVideoExceptionUtilityFamilies))
-            val hidden = dpm.isApplicationHidden(adminComponent, name)
+            val hidden = runCatching { dpm.isApplicationHidden(adminComponent, name) }.getOrNull()
+            if (hidden == null) {
+                reportIssue(PolicyApplyIssue("visibility_state_failed", name))
+                applied = false
+                continue
+            }
             if (!allowed && !hidden) {
                 val newlyTracked = tracked.add(name)
                 if (newlyTracked && !persist()) {
                     tracked.remove(name)
+                    reportIssue(PolicyApplyIssue("local_cache_failed", name))
                     applied = false
                     continue
                 }
                 if (!setAppBlocked(name, true)) {
+                    reportIssue(PolicyApplyIssue("hide_refused", name))
                     if (newlyTracked && runCatching { !dpm.isApplicationHidden(adminComponent, name) }.getOrDefault(false)) {
                         tracked.remove(name)
                         persist()
@@ -217,14 +243,16 @@ class DeviceOwnerManager(private val context: Context) {
                 }
             } else if (allowed && (explicit == true || name in tracked || name in visibilityTracked)) {
                 if (hidden && !setAppBlocked(name, false)) {
+                    reportIssue(PolicyApplyIssue("restore_refused", name))
                     applied = false
                 } else if (tracked.remove(name) && !persist()) {
+                    reportIssue(PolicyApplyIssue("local_cache_failed", name))
                     applied = false
                 }
             }
         }
         // Only authorized, available music apps receive requested runtime permissions.
-        if (!ManagedApplicationPermissions(context).apply(policy)) applied = false
+        if (!ManagedApplicationPermissions(context).apply(policy, reportIssue)) applied = false
         return applied
     }
 

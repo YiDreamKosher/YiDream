@@ -14,6 +14,10 @@ The home update section lists only approved applications already installed on th
 
 The optional home-wallpaper mark uses an original circular YiDream seal with outlined Hebrew lettering. Its preview and explicit apply step affect only the system home wallpaper. Updating the APK never replaces the user's wallpaper automatically. Font attribution and SIL OFL 1.1 notices for Noto Serif Hebrew and Roboto are bundled in the app's open-source assets.
 
+## Policy application diagnostics
+
+Version 6.7.1 reports bounded failure categories, package/permission identifiers and app/Android versions using the guarded v3 policy-report endpoint. It includes the same effective security restrictions checked by Home. Reports contain no exception messages, stack traces, account details or credentials. Missing v3 capability alone permits an authenticated v2 fallback; authorization, validation and service errors never downgrade. Protection and permission refusals remain failures. The Home attention message explains the actual local security check without changing it.
+
 ## License
 
 Material Components for Android is Copyright 2015 The Android Open Source Project and is licensed under Apache License 2.0. Its complete license is included in the distributed app at `assets/open-source/material-components-LICENSE.txt`.

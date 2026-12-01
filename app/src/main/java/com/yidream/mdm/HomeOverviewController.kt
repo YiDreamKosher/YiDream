@@ -35,7 +35,10 @@ internal class HomeOverviewController(private val activity: AppCompatActivity) {
             }
         }
         title.setText(titleResource)
-        activity.findViewById<TextView>(R.id.homeStatus).setText(bodyResource)
+        val explanation = if (configured && !protected && policy != null) {
+            PolicyProtectionCheck.inspect(activity).firstOrNull()?.let(PolicyProtectionCheck::explanation)
+        } else null
+        activity.findViewById<TextView>(R.id.homeStatus).setText(explanation ?: bodyResource)
 
         val waiting = policy == null
         val positive = !waiting && protected
