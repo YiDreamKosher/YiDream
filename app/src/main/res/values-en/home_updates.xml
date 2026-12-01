@@ -1,0 +1,8 @@
+<resources>
+    <string name="home_updates_title">App updates</string>
+    <string name="home_updates_all">Update all</string>
+    <string name="home_updates_installing">Updating…</string>
+    <string name="home_updates_version">Version %1$s available</string>
+    <string name="home_updates_interrupted">Updates interrupted. Check your connection and try again.</string>
+    <string name="home_updates_retry">An update could not be completed. Try again later.</string>
+</resources>

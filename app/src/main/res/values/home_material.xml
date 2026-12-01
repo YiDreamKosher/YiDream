@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="home_material_protected_title">Vous êtes protégé.</string>
+  <string name="home_material_protected_body">Votre profil veille sur cet appareil.</string>
+  <string name="home_material_waiting_title">Votre espace se prépare.</string>
+  <string name="home_material_waiting_body">Votre profil doit être chargé pour afficher les services autorisés.</string>
+  <string name="home_material_not_configured_title">Appareil à configurer.</string>
+  <string name="home_material_not_configured_body">Votre administrateur doit terminer la configuration de la protection.</string>
+  <string name="home_material_attention_title">Protection à vérifier.</string>
+  <string name="home_material_attention_body">La configuration de sécurité doit être terminée par votre administrateur.</string>
+  <string name="home_material_profile_label">Profil</string>
+  <string name="home_material_profile_mp3">MP3</string>
+  <string name="home_material_profile_qin">Qin</string>
+</resources>

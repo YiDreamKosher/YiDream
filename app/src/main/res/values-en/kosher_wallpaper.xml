@@ -1,6 +1,6 @@
 <resources>
     <string name="kosher_wallpaper_title">Kosher watermark</string>
-    <string name="kosher_wallpaper_summary">Add “Kosher” to a home wallpaper.</string>
+    <string name="kosher_wallpaper_summary">Add a round YiDream seal to your home wallpaper.</string>
     <string name="kosher_wallpaper_configure">Customize watermark</string>
     <string name="kosher_wallpaper_remove">Choose another wallpaper</string>
     <string name="kosher_wallpaper_active">Kosher home wallpaper is applied.</string>
@@ -18,4 +18,14 @@
     <string name="kosher_wallpaper_applied">Kosher wallpaper applied to the home screen.</string>
     <string name="kosher_wallpaper_apply_failed">The wallpaper could not be applied. Try again from this preview.</string>
     <string name="kosher_wallpaper_image_unavailable">This image cannot be used. Choose another image or the YiDream background.</string>
+    <string name="kosher_wallpaper_classic">Classic</string>
+    <string name="kosher_wallpaper_beaded">Beaded</string>
+    <string name="kosher_wallpaper_minimal">Minimal</string>
+    <string name="kosher_wallpaper_design_title">Choose a design</string>
+    <string name="kosher_wallpaper_design">Design: %1$s</string>
+    <string name="kosher_wallpaper_position_title">Watermark position</string>
+    <string name="kosher_wallpaper_position">Position: %1$s</string>
+    <string name="kosher_wallpaper_bottom">Bottom</string>
+    <string name="kosher_wallpaper_center">Center</string>
+    <string name="kosher_wallpaper_intensity">Intensity: %1$d%%</string>
 </resources>

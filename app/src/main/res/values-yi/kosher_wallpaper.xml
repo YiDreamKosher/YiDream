@@ -1,6 +1,6 @@
 <resources>
     <string name="kosher_wallpaper_title">Kosher וואַסערצייכן</string>
-    <string name="kosher_wallpaper_summary">לייגט צו דעם וואָרט Kosher צום היים־הינטערגרונט.</string>
+    <string name="kosher_wallpaper_summary">לייגט צו אַ קײַלעכדיקן YiDream סימן צום היים־הינטערגרונט.</string>
     <string name="kosher_wallpaper_configure">אײַנשטעלן וואַסערצייכן</string>
     <string name="kosher_wallpaper_remove">אויסקלײַבן אַן אַנדער הינטערגרונט</string>
     <string name="kosher_wallpaper_active">דער Kosher הינטערגרונט איז אָנגעשטעלט.</string>
@@ -18,4 +18,14 @@
     <string name="kosher_wallpaper_applied">דער Kosher הינטערגרונט איז אָנגעשטעלט אויפֿן היים־עקראַן.</string>
     <string name="kosher_wallpaper_apply_failed">דער הינטערגרונט קען ניט ווערן אָנגעשטעלט. פּרובירט ווידער פֿון דעם פֿאָרויסבליק.</string>
     <string name="kosher_wallpaper_image_unavailable">מען קען ניט ניצן דאָס בילד. קלײַבט אַן אַנדער בילד אָדער דעם YiDream הינטערגרונט.</string>
+    <string name="kosher_wallpaper_classic">קלאַסיש</string>
+    <string name="kosher_wallpaper_beaded">פּערלען</string>
+    <string name="kosher_wallpaper_minimal">פּשוט</string>
+    <string name="kosher_wallpaper_design_title">אויסקלײַבן אַ מוסטער</string>
+    <string name="kosher_wallpaper_design">מוסטער: %1$s</string>
+    <string name="kosher_wallpaper_position_title">אָרט פֿונעם וואַסערצייכן</string>
+    <string name="kosher_wallpaper_position">אָרט: %1$s</string>
+    <string name="kosher_wallpaper_bottom">אונטן</string>
+    <string name="kosher_wallpaper_center">אין צענטער</string>
+    <string name="kosher_wallpaper_intensity">שטאַרקייט: %1$d%%</string>
 </resources>

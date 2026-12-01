@@ -1,0 +1,10 @@
+<resources>
+    <item type="id" name="homeAppUpdatesAction" />
+    <item type="id" name="homeAppUpdatesStatus" />
+    <string name="home_updates_title">Applications à mettre à jour</string>
+    <string name="home_updates_all">Tout mettre à jour</string>
+    <string name="home_updates_installing">Mise à jour en cours…</string>
+    <string name="home_updates_version">Version %1$s disponible</string>
+    <string name="home_updates_interrupted">Mises à jour interrompues. Vérifiez votre connexion puis réessayez.</string>
+    <string name="home_updates_retry">Une mise à jour n’a pas pu être terminée. Réessayez plus tard.</string>
+</resources>

@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var deviceOwnerManager: DeviceOwnerManager
     private lateinit var allowedAppUpdates: CatalogScreenController
     private lateinit var homeOverview: HomeOverviewController
+    private lateinit var homeAppUpdates: HomeAppUpdatesController
     private lateinit var appUpdates: AppUpdatesController
     private lateinit var settingsMenu: SettingsMenuController
     private lateinit var unlockManager: UnlockManager
@@ -114,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         allowedAppUpdates = CatalogScreenController(this, MdmService(this), R.id.allowedAppUpdatesContent, allowFirstInstalls = false)
         homeOverview = HomeOverviewController(this)
         homeOverview.refresh(visiblePolicy)
+        homeAppUpdates = HomeAppUpdatesController(this, isWorkspaceActive = { mainVisible && !access.offline })
         settingsMenu = SettingsMenuController(this) {
             appUpdates.mount(findViewById<LinearLayout>(R.id.appUpdatesContent))
             allowedAppUpdates.load { portal.pair() }
@@ -131,9 +133,6 @@ class MainActivity : AppCompatActivity() {
         settingsMenu.bind(restoredSettingsPage)
         findViewById<View>(R.id.rowRemoveFilter).setOnClickListener { onRemoveFilterClicked() }
 
-        findViewById<View>(R.id.homeOpenSites).setOnClickListener { selectTab("sites") }
-        findViewById<View>(R.id.homeOpenStore).setOnClickListener { selectTab("store") }
-        findViewById<View>(R.id.homeOpenSettings).setOnClickListener { selectTab("settings") }
         findViewById<TextView>(R.id.accountIdentity).apply {
             text = listOfNotNull(access.account.email, access.account.phone,
                 access.deviceId?.let { getString(R.string.account_device_id, it) }).joinToString("\n")
@@ -160,6 +159,7 @@ class MainActivity : AppCompatActivity() {
                     portal.pauseStoreUpdates()
                     mainVisible = false
                     appUpdates.cancel()
+                    homeAppUpdates.pause()
                     allowedAppUpdates.pause()
                     RemoteDevicePolicy.cancel(applicationContext)
                     accountGate.signOut()
@@ -193,6 +193,7 @@ class MainActivity : AppCompatActivity() {
         visiblePolicy = policy
         if (storeChanged && !storeAvailable) portal.pauseStoreUpdates()
         homeOverview.refresh(policy)
+        if (appsChanged || previous?.revision != policy.revision) homeAppUpdates.refresh()
         when {
             webChanged || storeChanged || (sitesChanged && selectedTab == "sites") ||
                 (appsChanged && selectedTab == "store") -> selectTab(selectedTab)
@@ -233,6 +234,7 @@ class MainActivity : AppCompatActivity() {
         if (key != selectedTab && ::settingsMenu.isInitialized) settingsMenu.open(null)
         selectedTab = key
         applyNavigationStyle()
+        if (key == "home") homeAppUpdates.refresh()
         if (key == "store") portal.refreshStore()
         if (key == "sites") portal.refreshSites()
         pages.forEach { (k, v) ->
@@ -287,8 +289,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyNavigationStyle() {
         findViewById<View>(R.id.navigationBar).visibility = View.VISIBLE
-        findViewById<View>(R.id.homeOpenSites).visibility = if (webAvailable) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.homeOpenStore).visibility = if (storeAvailable) View.VISIBLE else View.GONE
         tabs["sites"]?.visibility = if (webAvailable) View.VISIBLE else View.GONE
         tabs["store"]?.visibility = if (storeAvailable) View.VISIBLE else View.GONE
     }
@@ -358,7 +358,7 @@ class MainActivity : AppCompatActivity() {
             isOwner -> R.string.lockdown_incomplete
             else -> R.string.status_not_owner
         })
-        findViewById<TextView>(R.id.homeStatus).text = statusBanner.text
+        if (::homeOverview.isInitialized) homeOverview.refresh(visiblePolicy)
         if (isProtected) {
             statusBanner.setBackgroundResource(R.drawable.bg_status_success)
             statusBanner.setTextColor(getColor(R.color.status_success_text))
@@ -407,6 +407,7 @@ class MainActivity : AppCompatActivity() {
         if (::portal.isInitialized) portal.pauseStoreUpdates()
         RemoteDevicePolicy.pause()
         if (::appUpdates.isInitialized) appUpdates.cancel()
+        if (::homeAppUpdates.isInitialized) homeAppUpdates.pause()
         if (::allowedAppUpdates.isInitialized) allowedAppUpdates.pause()
         if (mainVisible) {
             restoredTab = selectedTab
@@ -474,6 +475,7 @@ class MainActivity : AppCompatActivity() {
         try {
             if (!deviceOwnerManager.isDeviceOwner()) return
             if (::portal.isInitialized) portal.pauseStoreUpdates()
+            if (::homeAppUpdates.isInitialized) homeAppUpdates.pause()
             RemoteDevicePolicy.cancel(applicationContext)
             runCatching { stopLockTask() }
             deviceOwnerManager.leaveDedicatedMode()

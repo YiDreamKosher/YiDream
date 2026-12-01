@@ -205,14 +205,12 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: YiDream ${{ needs.build.outputs.version_tag }}
           body: |
-            Updated native Material 3 interface, with light and dark themes and compact controls for basic phones.
-            MP3 defaults include the twelve selected apps, plus Phone and SMS. Qin inherits that list and its own extras.
-            The owner can edit the shared defaults in the Suite; approved administrators manage exceptions for their own devices.
-            Other nonessential apps, including file and video viewers, are hidden while the filter is active and restored when it is removed.
-            The twelve selected apps remain available, including any video features they provide. Per-device video exceptions are explicit.
-            Zemer, Zing and 24Six receive only requested runtime permissions that Android allows a device owner to grant.
-            Updates remain available in Settings → Tools and support. Account access and verified installation channels remain enforced.
-            Native Material Components are open source under Apache 2.0; YiDream retains its own name and identity.
+            A simpler Material 3 home screen shows the actual filter status and device profile, without an app grid or duplicate shortcuts.
+            Pending updates for authorized apps already installed on the device appear on Home, with one Update all action. This maintenance access remains available when the MP3 profile hides the store.
+            Unavailable app and website sections stay out of the top tabs and swipe navigation. French, English, Hebrew, Yiddish, light/dark themes and compact screens are supported.
+            The optional Kosher home wallpaper has three original circular YiDream seals, with preview, position and intensity controls. Applying a wallpaper is explicit; updating this APK does not replace an existing wallpaper.
+            Apps excluded by a profile remain hidden, with administrator-controlled exceptions. Existing account gates, device-owner protections, signed updates and verified installation channels remain enforced.
+            Native Material Components use Apache 2.0; the outlined Hebrew and Latin seal lettering uses Noto Serif Hebrew and Roboto under SIL OFL 1.1. YiDream retains its own name and identity.
           files: release/yidream.apk
           fail_on_unmatched_files: true
         env:

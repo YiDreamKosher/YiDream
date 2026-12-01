@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -21,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
@@ -45,7 +47,7 @@ class KosherWallpaperTest {
     @Test fun applyingWritesOnlyTheHomeWallpaperAndTracksTheRealWallpaperId() {
         val state = KosherWallpaperState(context)
         val gateway = Gateway()
-        val bitmap = KosherWallpaper.render(240, 320)
+        val bitmap = KosherWallpaper.render(context, 240, 320)
         try {
             assertFalse(state.isActive(gateway))
             KosherWallpaperInstaller(gateway, state).apply(bitmap)
@@ -60,7 +62,7 @@ class KosherWallpaperTest {
     @Test fun unsupportedPhonesKeepTheCurrentWallpaperAndInactiveState() {
         val gateway = Gateway(supportedValue = false)
         val state = KosherWallpaperState(context)
-        val bitmap = KosherWallpaper.render(240, 320)
+        val bitmap = KosherWallpaper.render(context, 240, 320)
         try {
             assertThrows(IOException::class.java) { KosherWallpaperInstaller(gateway, state).apply(bitmap) }
             assertEquals(0, gateway.calls)
@@ -73,12 +75,61 @@ class KosherWallpaperTest {
         val huge = KosherWallpaper.boundedSize(20_000, 30_000)
         assertTrue(huge.first.toLong() * huge.second <= 2_073_600)
         val background = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
-        val small = KosherWallpaper.render(240, 320, background)
+        val small = KosherWallpaper.render(context, 240, 320, background)
         try {
             assertEquals(240, small.width)
             assertEquals(320, small.height)
             assertFalse(background.isRecycled)
         } finally { small.recycle(); background.recycle() }
+    }
+
+    @Test fun sealGeometryRemainsCircularOnEveryWallpaperAspectRatio() {
+        for ((width, height) in listOf(240 to 320, 1080 to 2400, 2160 to 2400, 800 to 480)) {
+            for (position in KosherSealPosition.values()) {
+                val bounds = KosherWallpaper.sealBounds(width, height, position)
+                assertEquals(bounds.width(), bounds.height(), .001f)
+                assertTrue(bounds.left >= 0 && bounds.top >= 0)
+                assertTrue(bounds.right <= width && bounds.bottom <= height)
+            }
+        }
+        assertTrue(KosherWallpaper.sealBounds(240, 320, KosherSealPosition.BOTTOM).centerY() >
+            KosherWallpaper.sealBounds(240, 320, KosherSealPosition.CENTER).centerY())
+    }
+
+    @Test
+    @Config(sdk = [34])
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun actualVectorInkHasEqualCircularBoundsForAllThreeDesigns() {
+        val background = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+        try {
+            for (design in KosherSealDesign.values()) {
+                val bitmap = KosherWallpaper.render(context, 240, 320, background,
+                    KosherWallpaperOptions(design = design, intensity = 55))
+                try {
+                    var minX = bitmap.width; var minY = bitmap.height; var maxX = -1; var maxY = -1
+                    for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
+                        if (bitmap.getPixel(x, y) != Color.WHITE) {
+                            minX = minOf(minX, x); minY = minOf(minY, y)
+                            maxX = maxOf(maxX, x); maxY = maxOf(maxY, y)
+                        }
+                    }
+                    assertTrue("The selected circular seal must actually render", maxX - minX > 40)
+                    assertEquals("The rendered seal must never be an oval", (maxX - minX).toFloat(), (maxY - minY).toFloat(), 2f)
+                    assertTrue("The seal is part of the lower home wallpaper", minY > bitmap.height / 2)
+                } finally { bitmap.recycle() }
+            }
+        } finally { background.recycle() }
+    }
+
+    @Test fun unknownSavedStylesFallBackToTheRoundClassicAndIntensityIsBounded() {
+        assertEquals(KosherSealDesign.CLASSIC, KosherSealDesign.restore("OLD_OVAL"))
+        assertEquals(KosherSealPosition.BOTTOM, KosherSealPosition.restore("UNKNOWN"))
+        assertEquals(8, KosherWallpaperOptions(intensity = -10).boundedIntensity)
+        assertEquals(55, KosherWallpaperOptions(intensity = 500).boundedIntensity)
+        val state = KosherWallpaperState(context)
+        state.options = KosherWallpaperOptions(KosherSealDesign.BEADED, KosherSealPosition.CENTER, 35)
+        assertEquals(KosherWallpaperOptions(KosherSealDesign.BEADED, KosherSealPosition.CENTER, 35), state.options)
+        assertEquals("Remembering a drawing never applies a wallpaper", 0, state.appliedId)
     }
 
     @Test fun removalUsesTheNativeChooserInsteadOfClearingAnotherWallpaper() {

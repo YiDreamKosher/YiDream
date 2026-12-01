@@ -1,0 +1,8 @@
+<resources>
+    <string name="home_updates_title">עדכונים ליישומים</string>
+    <string name="home_updates_all">עדכון הכול</string>
+    <string name="home_updates_installing">מעדכן…</string>
+    <string name="home_updates_version">גרסה %1$s זמינה</string>
+    <string name="home_updates_interrupted">העדכונים הופסקו. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="home_updates_retry">לא ניתן היה להשלים עדכון. יש לנסות שוב מאוחר יותר.</string>
+</resources>
