@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="protection_complete_action">סיום ההגנה</string>
+  <string name="protection_complete_online">חברו את הטלפון לאינטרנט כדי לסיים את ההגנה.</string>
+  <string name="protection_complete_unavailable">לא ניתן לסיים את ההכנה עדיין. בדקו את הפרופיל עם מנהל המכשיר.</string>
+</resources>

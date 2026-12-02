@@ -278,7 +278,10 @@ class DeviceOwnerManager(private val context: Context) {
             "com.android.packageinstaller", "com.google.android.packageinstaller",
             "com.android.phone", "com.android.server.telecom", "com.android.providers.settings",
             "com.android.providers.telephony", "com.android.providers.contacts", "com.android.providers.media",
-            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth").forEach { name ->
+            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth",
+            // Firmware Play services are background infrastructure, even when they request video access.
+            // Keep the system-provenance check: an ordinary app cannot exempt itself by using this name.
+            "com.google.android.gms").forEach { name ->
             val app = installedApp(name)
             if (app != null && app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) add(name)
         }

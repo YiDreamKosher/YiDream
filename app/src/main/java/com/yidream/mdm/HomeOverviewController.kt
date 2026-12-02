@@ -7,8 +7,19 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
 /** The Home page summarizes this device; app launchers and requests stay in their own tabs. */
-internal class HomeOverviewController(private val activity: AppCompatActivity) {
+internal class HomeOverviewController(
+    private val activity: AppCompatActivity,
+    private val canComplete: () -> Boolean = { false },
+    private val complete: () -> Unit = {}
+) {
     private val owner = DeviceOwnerManager(activity)
+
+    init {
+        activity.findViewById<com.google.android.material.button.MaterialButton>(R.id.homeProtectionComplete)?.let { action ->
+            MaterialUi.styleButton(action, MaterialUi.ButtonKind.PRIMARY)
+            action.setOnClickListener { if (canComplete()) complete() }
+        }
+    }
 
     fun refresh(policy: DevicePolicy?) {
         val title = activity.findViewById<TextView>(R.id.homeProtectionTitle) ?: return
@@ -39,6 +50,8 @@ internal class HomeOverviewController(private val activity: AppCompatActivity) {
             PolicyProtectionCheck.inspect(activity).firstOrNull()?.let(PolicyProtectionCheck::explanation)
         } else null
         activity.findViewById<TextView>(R.id.homeStatus).setText(explanation ?: bodyResource)
+        activity.findViewById<View>(R.id.homeProtectionComplete)?.visibility =
+            if (configured && !protected && canComplete()) View.VISIBLE else View.GONE
 
         val waiting = policy == null
         val positive = !waiting && protected

@@ -69,7 +69,7 @@ class HomeOverviewTest {
         assertEquals(activity.getString(R.string.home_material_waiting_title), title)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.homeProfileCard).visibility)
         assertFalse(labels().contains("Waze"))
-        assertFalse("Home has no second set of navigation shortcuts", descendants(target).any { it.isClickable })
+        assertFalse("Home has no second set of navigation shortcuts", descendants(target).any { it.isShown && it.isClickable })
     }
 
     @Test fun profileChangesRefreshTheSummaryWithoutAddingAnInstalledAppGrid() {
@@ -82,7 +82,7 @@ class HomeOverviewTest {
         overview.refresh(DevicePolicy(2, emptyMap(), emptyMap(), deviceProfile = "qin"))
         assertEquals("Qin", profile)
         assertFalse(labels().any { it in setOf("Pulsar", "Waze") })
-        assertFalse(descendants(target).any { it.isClickable })
+        assertFalse(descendants(target).any { it.isShown && it.isClickable })
         assertNotNull("Real update cards have their own mount point", target.findViewById<View>(R.id.homeUpdatesContent))
     }
 

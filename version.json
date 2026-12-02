@@ -1,7 +1,7 @@
 {
-  "versionCode": 29,
-  "versionName": "v6.7.1",
+  "versionCode": 30,
+  "versionName": "v6.7.2",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Diagnostic précis des règles et des autorisations qu’Android refuse d’appliquer, visible dans YiDream Suite. L’accueil explique les réglages de protection à vérifier. Les applis exclues restent masquées et les règles de sécurité restent actives."
+  "changelog": "Finalisation explicite de la protection après préparation USB, avec vérification du compte connecté. Les services Google Play système restent disponibles au fonctionnement du téléphone. Le nouveau Pixel Player, Yuni et 24Six Music rejoignent les applications de base MP3 et Qin ; 24Six reste autorisée."
 }

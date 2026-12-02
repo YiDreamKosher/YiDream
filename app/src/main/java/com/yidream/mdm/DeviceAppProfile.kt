@@ -16,7 +16,8 @@ internal object DeviceAppProfile {
         "com.android.soundrecorder", "com.google.android.apps.recorder",
         "com.android.notes", "com.android.notepad", "com.google.android.keep",
         "com.jtech.zemer", "tfilon.tfilon", "net.calj.android", "com.rhmsoft.pulsar",
-        "fm.jewishmusic.application", "app.tfs.prod", "com.pixel.offlineplayer"
+        "fm.jewishmusic.application", "app.tfs.prod", "app.tfs.music", "com.pixel.offlineplayer", "com.theveloper.pixelplayer",
+        "com.pixelmusickosher.player.debug"
     )
     val qinPackages = mp3Packages + setOf("com.waze", "app.kosherscan.kosher_scan")
     val retainedVideoExceptions = mp3Packages

@@ -42,6 +42,8 @@ class MainActivity : AppCompatActivity() {
     private var restoredSettingsPage: String? = null
     private var navigationBackCallback: OnBackPressedCallback? = null
     private var visiblePolicy: DevicePolicy? = null
+    private var workspaceAccess: AppAccess? = null
+    private var protectionCompletionDevice: String? = null
     private val webAvailable get() = visiblePolicy?.webEnabled != false
     private val storeAvailable get() = visiblePolicy?.appStoreEnabled != false
 
@@ -62,20 +64,30 @@ class MainActivity : AppCompatActivity() {
             canRecover = {
                 deviceOwnerManager.isDeviceOwner() && deviceOwnerManager.isDebuggingBlocked() &&
                     unlockManager.hasKeyConfigured()
-            }, recover = ::onRemoveFilterClicked, authenticated = ::showWorkspace)
+            }, recover = ::onRemoveFilterClicked, authenticated = ::showWorkspace,
+            validationFinished = { protectionCompletionDevice = null })
         accountGate.showLogin()
     }
 
     private fun showWorkspace(access: AppAccess, justActivated: Boolean) {
-        if (!access.offline && access.deviceId != null && deviceOwnerManager.isDeviceOwner() && !usbProfileFailed &&
-            (justActivated || !usbConfigurationImported)
-        ) {
+        val completionDevice = protectionCompletionDevice
+        protectionCompletionDevice = null
+        val explicitCompletion = completionDevice != null
+        val mayComplete = completionDevice == access.deviceId && canCompleteProtection(access)
+        if (explicitCompletion && !mayComplete) {
+            Toast.makeText(this, if (access.offline) R.string.protection_complete_online
+                else R.string.protection_complete_unavailable, Toast.LENGTH_LONG).show()
+        }
+        val normalCompletion = !explicitCompletion && !access.offline && access.deviceId != null &&
+            deviceOwnerManager.isDeviceOwner() && !usbProfileFailed && (justActivated || !usbConfigurationImported)
+        if ((explicitCompletion && mayComplete) || normalCompletion) {
             if (unlockManager.hasKeyConfigured() && deviceOwnerManager.finishProvisioning()) {
                 usbConfigurationImported = false
             } else {
                 Toast.makeText(this, R.string.lockdown_incomplete, Toast.LENGTH_LONG).show()
             }
         }
+        workspaceAccess = access
         // Keep a newly approved workspace hidden until all core controllers and actions are ready.
         val workspace = layoutInflater.inflate(R.layout.activity_main, null).apply { visibility = View.INVISIBLE }
         setContentView(workspace)
@@ -113,7 +125,9 @@ class MainActivity : AppCompatActivity() {
         portal = MdmPortalController(this, access)
         appUpdates = AppUpdatesController(this)
         allowedAppUpdates = CatalogScreenController(this, MdmService(this), R.id.allowedAppUpdatesContent, allowFirstInstalls = false)
-        homeOverview = HomeOverviewController(this)
+        homeOverview = HomeOverviewController(this, canComplete = {
+            workspaceAccess?.let(::canCompleteProtection) == true
+        }, complete = ::requestProtectionCompletion)
         homeOverview.refresh(visiblePolicy)
         homeAppUpdates = HomeAppUpdatesController(this, isWorkspaceActive = { mainVisible && !access.offline })
         settingsMenu = SettingsMenuController(this) {
@@ -199,6 +213,22 @@ class MainActivity : AppCompatActivity() {
                 (appsChanged && selectedTab == "store") -> selectTab(selectedTab)
             appRequestsChanged && selectedTab == "store" -> portal.refreshAppRequests()
         }
+    }
+
+    /** USB preparation stays readable until the signed-in user explicitly finishes it. */
+    private fun canCompleteProtection(access: AppAccess): Boolean = runCatching {
+        !access.offline && access.deviceId != null && deviceOwnerManager.isDeviceOwner() &&
+            unlockManager.hasKeyConfigured() && !deviceOwnerManager.isDebuggingBlocked() &&
+            !usbProfileFailed && !File(getExternalFilesDir(null), "yidream_config.json").exists()
+    }.getOrDefault(false)
+
+    private fun requestProtectionCompletion() {
+        val access = workspaceAccess ?: return
+        if (!mainVisible || !canCompleteProtection(access)) return
+        protectionCompletionDevice = access.deviceId
+        hideWorkspace()
+        // A stored session is not sufficient: the existing gate validates it online again.
+        accountGate.resume(null)
     }
 
     /** Remove only the former music launcher policy; keep the configured filter and owner. */
@@ -394,6 +424,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        protectionCompletionDevice = null
         connectivityObserver?.close()
         connectivityObserver = null
         if (::accountGate.isInitialized) accountGate.pause()
@@ -402,6 +433,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideWorkspace() {
+        workspaceAccess = null
         offlineExpiry?.cancel()
         offlineExpiry = null
         if (::portal.isInitialized) portal.pauseStoreUpdates()
