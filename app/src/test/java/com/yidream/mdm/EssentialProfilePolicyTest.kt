@@ -128,6 +128,11 @@ class EssentialProfilePolicyTest {
         assertFalse(baseline.copy(apps = mapOf("com.pixelmusickosher.player.debug" to false)).allowsApp("com.pixelmusickosher.player.debug"))
         assertTrue(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin").allowsApp("app.tfs.music"))
         assertFalse(baseline.copy(apps = mapOf("app.tfs.music" to false)).allowsApp("app.tfs.music"))
+        val nova = "com.teslacoilsw.launcher"
+        assertTrue(baseline.allowsApp(nova))
+        assertTrue(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin").allowsApp(nova))
+        assertFalse(baseline.copy(apps = mapOf(nova to false)).allowsApp(nova))
+        assertFalse(baseline.allowsResolvedApp(nova, false, detectedVideo = true))
         val files = "com.google.android.apps.nbu.files"
         val appOnly = baseline.copy(apps = mapOf(files to true))
         assertFalse(appOnly.allowsApp(files))

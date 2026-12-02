@@ -3,5 +3,5 @@
   "versionName": "v6.7.2",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Finalisation explicite de la protection après préparation USB, avec vérification du compte connecté. Les services Google Play système restent disponibles au fonctionnement du téléphone. Le nouveau Pixel Player, Yuni et 24Six Music rejoignent les applications de base MP3 et Qin ; 24Six reste autorisée."
+  "changelog": "Correction de la finalisation de protection USB et du masquage des services Google Play. Liste et réactivation à distance des applications masquées depuis Suite. Pixel Player, Yuni, 24Six Music et Nova Launcher ajoutés à la base MP3/Qin ; 24Six reste autorisée."
 }

@@ -67,7 +67,9 @@ class UsbProtectionCompletionTest {
                 .put("allowed_packages", JSONArray()).put("profile_request_id", nonce)
                 .put("unlock_intermediate_key", key).toString())
         }
-        controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume().visible()
+        // These lifecycle/authorization tests need inflated views, not a rendered window.
+        // Avoid Robolectric's platform audio/Bluetooth shadow initialization on window attach.
+        controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
         idle()
     }
 

@@ -61,6 +61,11 @@ class MdmService(context: Context) {
         return DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
     }
 
+    internal suspend fun reportApps(device: Pair<String, String>, revision: Long,
+                                    inventory: suspend () -> JSONObject): Boolean =
+        AppInventoryReportProtocol.sendBestEffort(revision, inventory,
+            credential = { policyCredential(device) }, request = { name, body -> rpc(name, body) })
+
     private fun policyCredential(device: Pair<String, String>): JSONObject {
         check(device == deviceCredential()) { "SESSION_CHANGED" }
         return JSONObject().put("device_token", device.second)

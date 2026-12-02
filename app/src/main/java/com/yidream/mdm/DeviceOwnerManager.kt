@@ -149,6 +149,20 @@ class DeviceOwnerManager(private val context: Context) {
             (installedApp(packageName) == null || !dpm.isApplicationHidden(adminComponent, packageName))
     }.getOrDefault(false)
 
+    /** Inventory controls mirror the same protections used for a remote application rule. */
+    internal fun remotelyManageablePackages(policy: DevicePolicy,
+                                           installed: Map<String, ApplicationInfo>): Set<String> {
+        if (!isDeviceOwner()) return emptySet()
+        val protected = criticalPackages()
+        val stores = installationChannels()
+        val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
+        val classified = policy.effectiveProfileApps != null
+        return installed.values.filter { app ->
+            DevicePolicy.validPackageName(app.packageName) && app.packageName !in protected &&
+                app.packageName !in stores && canManageApp(app, classified || app.packageName in tracked)
+        }.mapTo(mutableSetOf()) { it.packageName }
+    }
+
     private fun launchablePackages(): Set<String> =
         listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER).flatMap { category ->
             val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
