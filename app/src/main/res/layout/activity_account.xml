@@ -2,8 +2,8 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/accountScreen" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@drawable/bg_app_gradient" android:scrollbars="none">
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_vertical" android:padding="24dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="32dp">
-      <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
-      <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:text="@string/app_name" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/accent_navy" />
+      <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/yidream_brand_header" android:importantForAccessibility="no" />
+      <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="@string/app_name" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/accent_navy" />
       <TextView android:id="@+id/accountDecoration" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginEnd="4dp" android:text="בס״ד" android:textColor="@color/text_secondary" android:textSize="13sp" android:importantForAccessibility="no" />
     </LinearLayout>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_title" android:textSize="@dimen/screen_title_size" android:textStyle="normal" android:letterSpacing="0" android:textColor="@color/accent_navy" />
