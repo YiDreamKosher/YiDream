@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <meta name="description" content="Guide YiDream Qin Essentiel pour préparer votre téléphone Qin et installer l’application YiDream par USB.">
+  <link rel="canonical" href="https://yidreamkosher.github.io/YiDream/installer.html">
+  <link rel="icon" type="image/png" href="./icons/yidream-original.png">
+  <link rel="stylesheet" href="./installer.css">
+  <title>Installer YiDream sur un Qin · YiDream</title>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-content">
+      <a class="brand" href="./"><img src="./icons/yidream-original.png" width="38" height="38" alt=""><span>YiDream</span></a>
+      <select id="guide-language" aria-label="Langue">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="he">עברית</option>
+        <option value="yi">ייִדיש</option>
+      </select>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title" data-copy="title">YiDream Qin Essentiel</h1>
+      <p data-copy="intro">Préparez votre Qin personnel et installez l’application YiDream depuis votre ordinateur. Le guide vous montre où trouver les réglages et comment autoriser la connexion USB sur votre téléphone.</p>
+      <div class="actions">
+        <a class="start" href="#prepare" data-copy="begin">Commencer le guide</a>
+        <a href="#help" data-copy="helpLink">Un problème de connexion USB ?</a>
+      </div>
+    </section>
+    <section class="card" id="prepare" aria-labelledby="prepare-title">
+      <h2 id="prepare-title" data-copy="prepare">Préparez votre Qin</h2>
+      <p data-copy="requirements">Ouvrez cette page sur un ordinateur avec Chrome ou Edge. Gardez votre Qin déverrouillé et utilisez un câble USB capable de transférer des données.</p>
+      <ol class="steps">
+        <li>
+          <h3 data-copy="developer">Activez les options pour les développeurs</h3>
+          <p data-copy="developerHelp">Sur le Qin, ouvrez Paramètres → À propos du téléphone. Touchez sept fois Numéro de build et saisissez le code de votre téléphone si Android le demande.</p>
+        </li>
+        <li>
+          <h3 data-copy="debug">Activez le débogage USB</h3>
+          <p data-copy="debugHelp">Revenez aux paramètres et ouvrez Options pour les développeurs. Ce menu peut se trouver dans Système. Activez Débogage USB.</p>
+        </li>
+        <li>
+          <h3 data-copy="plug">Branchez et autorisez le téléphone</h3>
+          <p data-copy="plugHelp">Reliez le Qin à l’ordinateur. Sélectionnez le téléphone dans le navigateur lorsque la liste USB s’ouvre. Sur votre Qin, acceptez la demande de débogage USB pour cet ordinateur.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="card" id="usb-install" aria-labelledby="usb-title">
+      <h2 id="usb-title" data-copy="usbTitle">Tester l’installation par USB</h2>
+      <p class="notice" id="usb-scope" data-copy="appScope">Cet aperçu installe la version actuelle de l’application YiDream sur un Qin F21 Pro. Pour activer le filtre dans cette version, le téléphone doit encore être préparé et approuvé par un administrateur.</p>
+      <label class="consent" id="usb-consent-group" hidden>
+        <input id="usb-consent" type="checkbox">
+        <span data-copy="consent">Ce Qin m’appartient et je souhaite y installer YiDream.</span>
+      </label>
+      <div class="actions">
+        <button class="start" id="usb-connect" type="button" data-copy="connect" disabled hidden>Connecter mon Qin</button>
+        <button class="start" id="usb-install-app" type="button" data-copy="install" aria-describedby="usb-scope" disabled hidden>Installer YiDream</button>
+        <button class="secondary" id="usb-disconnect" type="button" data-copy="disconnect" hidden>Déconnecter le téléphone</button>
+      </div>
+      <p id="usb-device" hidden></p>
+      <p id="usb-status" role="status" aria-atomic="true"></p>
+      <p class="fallback-download"><a href="./admin/yidream.apk" data-copy="download">Télécharger l’application Android</a></p>
+    </section>
+    <section class="card help" id="help" aria-labelledby="help-title">
+      <h2 id="help-title" data-copy="help">Aide à la connexion</h2>
+      <details>
+        <summary data-copy="missing">Le Qin est absent de la liste USB</summary>
+        <p data-copy="missingHelp">Vérifiez que le téléphone est déverrouillé et que le débogage USB est actif. Essayez un câble de données et un port USB direct. Si une autre application utilise déjà le Qin par USB, fermez-la puis rebranchez le téléphone.</p>
+      </details>
+      <details>
+        <summary data-copy="permission">La demande de débogage USB ne s’affiche pas</summary>
+        <p data-copy="permissionHelp">Laissez l’écran du Qin allumé. Débranchez et rebranchez le câble, puis sélectionnez à nouveau le téléphone dans le navigateur. Si Android a déjà autorisé cet ordinateur, la demande peut ne pas réapparaître.</p>
+      </details>
+      <details>
+        <summary data-copy="finish">Que faire après une installation USB ?</summary>
+        <p data-copy="finishHelp">Ouvrez YiDream sur votre Qin. Si le débogage USB a été activé uniquement pour cette installation, désactivez-le dans les options pour les développeurs.</p>
+      </details>
+      <p><a href="https://developer.android.com/studio/debug/dev-options" data-copy="androidDocs">Aide officielle Android sur les options pour les développeurs</a></p>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <a href="./" data-copy="home">Retour au site YiDream</a>
+    <a href="https://yidreamkosher.github.io/YiDream-Suite/privacy.html" data-copy="privacy">Confidentialité</a>
+    <a href="mailto:yiddishdream@gmail.com" data-copy="support">Assistance YiDream</a>
+  </footer>
+  <script type="application/json" id="guide-copy">
+    {
+      "en": {
+        "language": "Language",
+        "title": "YiDream Qin Essentiel",
+        "intro": "Prepare your own Qin and install the YiDream app from your computer. This guide shows where to find the settings and how to approve the USB connection on your phone.",
+        "begin": "Start the guide",
+        "helpLink": "USB connection problem?",
+        "prepare": "Prepare your Qin",
+        "requirements": "Open this page on a computer in Chrome or Edge. Keep your Qin unlocked and use a USB cable that can transfer data.",
+        "developer": "Turn on Developer options",
+        "developerHelp": "On the Qin, open Settings → About phone. Tap Build number seven times and enter your phone’s passcode if Android asks.",
+        "debug": "Turn on USB debugging",
+        "debugHelp": "Go back to Settings and open Developer options. This menu may be under System. Turn on USB debugging.",
+        "plug": "Connect your Qin and approve the connection",
+        "plugHelp": "Connect the Qin to your computer. Select the phone when the browser opens its USB device list. Approve USB debugging for this computer on your Qin.",
+        "usbTitle": "Try USB installation",
+        "appScope": "This preview installs the current YiDream app on a Qin F21 Pro. To activate filtering in this version, an administrator still needs to prepare and approve the phone.",
+        "consent": "I own this Qin and want to install YiDream on it.",
+        "connect": "Connect my Qin",
+        "install": "Install YiDream",
+        "disconnect": "Disconnect phone",
+        "download": "Download the Android app",
+        "help": "Connection help",
+        "missing": "The Qin is missing from the USB list",
+        "missingHelp": "Make sure your phone is unlocked and USB debugging is on. Try a data cable and a direct USB port. If another app is using the Qin over USB, close that app and plug the phone back in.",
+        "permission": "The USB debugging prompt does not appear",
+        "permissionHelp": "Keep the Qin’s screen on. Unplug and reconnect the cable, then select the phone again in the browser. The prompt may not reappear if you already approved this computer.",
+        "finish": "What to do after USB installation",
+        "finishHelp": "Open YiDream on your Qin. If you enabled USB debugging just for installation, turn it off in Developer options.",
+        "androidDocs": "Official Android help for Developer options",
+        "home": "Back to the YiDream website",
+        "privacy": "Privacy",
+        "support": "YiDream support"
+      },
+      "he": {
+        "language": "שפה",
+        "title": "YiDream Qin Essentiel",
+        "intro": "הכינו את מכשיר ה־Qin האישי שלכם והתקינו את YiDream מהמחשב. המדריך מסביר היכן ההגדרות ואיך לאשר חיבור USB בטלפון.",
+        "begin": "להתחלת המדריך",
+        "helpLink": "בעיה בחיבור USB?",
+        "prepare": "הכנת מכשיר ה־Qin",
+        "requirements": "פתחו את הדף במחשב עם Chrome או Edge. השאירו את ה־Qin לא נעול והשתמשו בכבל USB שתומך בהעברת נתונים.",
+        "developer": "הפעילו אפשרויות למפתחים",
+        "developerHelp": "ב־Qin, פתחו הגדרות ← מידע על הטלפון. הקישו שבע פעמים על מספר ה־Build והזינו את קוד הטלפון אם Android מבקש זאת.",
+        "debug": "הפעילו ניפוי באגים ב־USB",
+        "debugHelp": "חזרו להגדרות ופתחו אפשרויות למפתחים. התפריט עשוי להופיע תחת מערכת. הפעילו ניפוי באגים ב־USB.",
+        "plug": "חברו את ה־Qin ואשרו את החיבור",
+        "plugHelp": "חברו את ה־Qin למחשב. בחרו את הטלפון ברשימת מכשירי ה־USB של הדפדפן. אשרו בטלפון ניפוי באגים ב־USB עבור המחשב הזה.",
+        "usbTitle": "ניסיון התקנה דרך USB",
+        "appScope": "התצוגה המקדימה מתקינה את הגרסה העדכנית של YiDream במכשיר Qin F21 Pro. כדי להפעיל את הסינון בגרסה זו, מנהל מערכת עדיין צריך להכין ולאשר את הטלפון.",
+        "consent": "מכשיר ה־Qin הזה שייך לי ואני רוצה להתקין עליו את YiDream.",
+        "connect": "חיבור ה־Qin שלי",
+        "install": "התקנת YiDream",
+        "disconnect": "ניתוק הטלפון",
+        "download": "הורדת האפליקציה ל־Android",
+        "help": "עזרה בחיבור",
+        "missing": "ה־Qin לא מופיע ברשימת ה־USB",
+        "missingHelp": "ודאו שהטלפון לא נעול ושניפוי באגים ב־USB פעיל. נסו כבל נתונים ויציאת USB ישירה. אם אפליקציה אחרת משתמשת בחיבור ה־USB ל־Qin, סגרו אותה וחברו מחדש את הטלפון.",
+        "permission": "בקשת ניפוי באגים ב־USB לא מופיעה",
+        "permissionHelp": "השאירו את המסך של ה־Qin דולק. נתקו וחברו את הכבל, ואז בחרו שוב את הטלפון בדפדפן. ייתכן שהבקשה לא תופיע שוב אם כבר אישרתם את המחשב הזה.",
+        "finish": "מה עושים אחרי ההתקנה דרך USB?",
+        "finishHelp": "פתחו את YiDream ב־Qin. אם הפעלתם ניפוי באגים ב־USB רק לצורך ההתקנה, כבו אותו באפשרויות למפתחים.",
+        "androidDocs": "העזרה הרשמית של Android לאפשרויות למפתחים",
+        "home": "חזרה לאתר YiDream",
+        "privacy": "פרטיות",
+        "support": "תמיכת YiDream"
+      },
+      "yi": {
+        "language": "שפּראַך",
+        "title": "YiDream Qin Essentiel",
+        "intro": "גרייט צו אייער אייגענעם Qin און אינסטאַלירט די YiDream אַפּ פֿון אייער קאָמפּיוטער. דער וועגווײַזער ווײַזט וווּ די סעטטינגס זענען און ווי צו באַשטעטיקן די USB פֿאַרבינדונג אויפֿן טעלעפֿאָן.",
+        "begin": "אָנהייבן דעם וועגווײַזער",
+        "helpLink": "אַ פּראָבלעם מיט USB?",
+        "prepare": "גרייט צו אייער Qin",
+        "requirements": "עפֿנט דעם בלאַט אויף אַ קאָמפּיוטער אין Chrome אָדער Edge. האַלט דעם Qin אָפֿן און ניצט אַ USB קאַבל וואָס קען אַריבערפֿירן דאַטן.",
+        "developer": "שליסט אָן די דעוועלאָפּער אָפּציעס",
+        "developerHelp": "אויפֿן Qin, עפֿנט סעטטינגס ← וועגן דעם טעלעפֿאָן. דריקט זיבן מאָל אויפֿן בילד־נומער און גיט אַרײַן דעם טעלעפֿאָן־קאָד אויב Android בעט עס.",
+        "debug": "שליסט אָן USB דיבאַגינג",
+        "debugHelp": "גייט צוריק צו די סעטטינגס און עפֿנט דעוועלאָפּער אָפּציעס. דער מעניו קען זײַן אונטער סיסטעם. שליסט אָן USB דיבאַגינג.",
+        "plug": "פֿאַרבינדט דעם Qin און באַשטעטיקט די פֿאַרבינדונג",
+        "plugHelp": "פֿאַרבינדט דעם Qin מיטן קאָמפּיוטער. קלײַבט אויס דעם טעלעפֿאָן אין דער USB ליסטע אינעם בלעטערער. אויפֿן Qin, דערלויבט USB דיבאַגינג פֿאַר דעם קאָמפּיוטער.",
+        "usbTitle": "פּרוּוון אינסטאַלירן דורך USB",
+        "appScope": "דער פּרוּוו אינסטאַלירט די איצטיקע ווערסיע פֿון YiDream אויף אַ Qin F21 Pro. כּדי אָנצושליסן דעם פֿילטער אין דער ווערסיע, דאַרף אַן אַדמיניסטראַטאָר נאָך צוגרייטן און באַשטעטיקן דעם טעלעפֿאָן.",
+        "consent": "דער Qin געהערט מיר און איך וויל אינסטאַלירן YiDream דערויף.",
+        "connect": "פֿאַרבינדן מײַן Qin",
+        "install": "אינסטאַלירן YiDream",
+        "disconnect": "אָפּטיילן דעם טעלעפֿאָן",
+        "download": "אַראָפּלאָדן די Android אַפּ",
+        "help": "הילף מיט דער פֿאַרבינדונג",
+        "missing": "דער Qin איז נישט אין דער USB ליסטע",
+        "missingHelp": "קאָנטראָלירט אַז דער טעלעפֿאָן איז אָפֿן און USB דיבאַגינג איז אָנגעשלאָסן. פּרוּווט אַ דאַטן־קאַבל און אַ דירעקטן USB פּאָרט. אויב אַן אַנדער אַפּ ניצט דעם Qin דורך USB, מאַכט זי צו און פֿאַרבינדט דעם טעלעפֿאָן ווידער.",
+        "permission": "די פֿראַגע וועגן USB דיבאַגינג ווײַזט זיך נישט",
+        "permissionHelp": "האַלט דעם Qin עקראַן אָן. נעמט אַרויס דעם קאַבל און פֿאַרבינדט אים ווידער. קלײַבט דערנאָך אויס דעם טעלעפֿאָן אינעם בלעטערער. די פֿראַגע קען אויסבלײַבן אויב איר האָט שוין דערלויבט דעם קאָמפּיוטער.",
+        "finish": "וואָס טאָן נאָכן אינסטאַלירן דורך USB?",
+        "finishHelp": "עפֿנט YiDream אויפֿן Qin. אויב איר האָט אָנגעשלאָסן USB דיבאַגינג בלויז פֿאַר דער אינסטאַלאַציע, שליסט עס אָפּ אין די דעוועלאָפּער אָפּציעס.",
+        "androidDocs": "אָפֿיציעלע Android הילף פֿאַר די דעוועלאָפּער אָפּציעס",
+        "home": "צוריק צום YiDream וועבזײַטל",
+        "privacy": "פּריוואַטקייט",
+        "support": "YiDream הילף"
+      }
+    }
+  </script>
+  <script>
+    (() => {
+      const select = document.getElementById("guide-language");
+      const copy = JSON.parse(document.getElementById("guide-copy").textContent);
+      const translated = [...document.querySelectorAll("[data-copy]")];
+      copy.fr = Object.fromEntries(translated.map(element => [element.dataset.copy, element.textContent]));
+      copy.fr.language = "Langue";
+      const preference = "yidream-site-language";
+      function applyLanguage(value) {
+        const language = Object.hasOwn(copy, value) ? value : "fr";
+        const strings = copy[language];
+        document.documentElement.lang = language;
+        document.documentElement.dir = ["he", "yi"].includes(language) ? "rtl" : "ltr";
+        document.title = strings.usbTitle + " · YiDream";
+        select.value = language;
+        select.setAttribute("aria-label", strings.language);
+        for (const element of translated) element.textContent = strings[element.dataset.copy];
+        document.dispatchEvent(new Event("yidream:guide-language"));
+      }
+      let saved;
+      try { saved = localStorage.getItem(preference); } catch {}
+      applyLanguage(saved);
+      select.addEventListener("change", () => {
+        applyLanguage(select.value);
+        try { localStorage.setItem(preference, select.value); } catch {}
+      });
+    })();
+  </script>
+  <script type="module" src="./installer.js"></script>
+</body>
+</html>

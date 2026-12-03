@@ -9,6 +9,7 @@ on:
       - 'webadb/**'
       - 'tests/site_release_test.py'
       - '.github/workflows/deploy-site.yml'
+      - '.github/workflows/deploy-webadb.yml'
   workflow_dispatch: {}
 
 permissions:
@@ -39,7 +40,7 @@ jobs:
             echo "website_only=true" >> "$GITHUB_OUTPUT"
           elif [ -z "$PREVIOUS_SHA" ] || ! git rev-parse --verify "$PREVIOUS_SHA^{commit}" >/dev/null 2>&1; then
             echo "website_only=false" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- app build.gradle settings.gradle gradle.properties version.json .github/workflows/deploy-webadb.yml; then
+          elif git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- app build.gradle settings.gradle gradle.properties version.json; then
             echo "website_only=true" >> "$GITHUB_OUTPUT"
           else
             echo "website_only=false" >> "$GITHUB_OUTPUT"
@@ -89,9 +90,10 @@ jobs:
           mv webadb/dist "$RUNNER_TEMP/yidream-admin"
           mkdir -p webadb/dist/admin webadb/dist/icons
           cp -R "$RUNNER_TEMP/yidream-admin/." webadb/dist/admin/
-          cp site/client/index.html webadb/dist/index.html
+          cp -R site/client/. webadb/dist/
           cp webadb/assets/icons/yidream-original.png webadb/dist/icons/yidream-original.png
           cp "$RUNNER_TEMP/site-release/version.json" webadb/dist/version.json
+          node webadb/scripts/build-installer.mjs
 
       - name: Configurer GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
