@@ -33,6 +33,7 @@ class PublicSiteTest(unittest.TestCase):
         self.assertIn('https://yidreamkosher.github.io/YiDream-Suite/admin/?apply=1', links)
         self.assertIn('https://yidreamkosher.github.io/YiDream-Suite/privacy.html', links)
         self.assertIn('https://yidreamkosher.github.io/YiDream/admin/yidream.apk', links)
+        self.assertIn('./installer.html', links)
         self.assertIn('https://github.com/YiDreamKosher/YiDream/releases/latest', links)
         self.assertIn('mailto:yiddishdream@gmail.com', links)
         self.assertFalse(any('wa.me' in target for target in links))
@@ -73,6 +74,16 @@ class PublicSiteTest(unittest.TestCase):
         self.assertIn('prefers-reduced-motion', self.source)
         self.assertIn('focus-visible', self.source)
 
+    def test_qin_guide_discloses_the_activation_requirement_and_starts_without_usb_actions(self):
+        guide = (ROOT / 'site/client/installer.html').read_text()
+        tags = Page(guide).tags
+        elements = {a['id']: a for _, a in tags if 'id' in a}
+        for key in ('usb-connect', 'usb-install-app', 'usb-disconnect'):
+            self.assertIn('hidden', elements[key])
+        self.assertEqual(elements['usb-consent']['type'], 'checkbox')
+        self.assertEqual(elements['usb-status']['role'], 'status')
+        self.assertIn('approuvé par un administrateur', guide)
+        self.assertIn(('script', {'type': 'module', 'src': './installer.js'}), tags)
 
 
 if __name__ == '__main__':
