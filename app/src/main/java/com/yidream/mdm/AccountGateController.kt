@@ -21,12 +21,14 @@ internal class AccountGateController(
     private val client: AppAccountClient,
     private val canRecover: () -> Boolean,
     private val recover: () -> Unit,
-    private val authenticated: (AppAccess, Boolean) -> Unit
+    private val authenticated: (AppAccess, Boolean) -> Unit,
+    private val validationFinished: () -> Unit = {}
 ) {
     private var task: Job? = null
     private var activation: Job? = null
     private var foreground = false
     private var reactivationPrompt = false
+    private var validationGeneration = 0L
     private fun <T : View> view(id: Int): T = activity.findViewById(id)
     private val code get() = view<EditText>(R.id.accountCode)
 
@@ -71,6 +73,8 @@ internal class AccountGateController(
     }
 
     private fun checkSession() {
+        // Cancelling a previous network check can finish after its replacement has started.
+        val generation = ++validationGeneration
         task?.cancel()
         reactivationPrompt = false
         setCheckingScreen()
@@ -79,10 +83,11 @@ internal class AccountGateController(
         task = activity.lifecycleScope.launch {
             try {
                 val access = client.validateSession()
-                if (foreground) authenticated(access, false)
+                if (foreground && generation == validationGeneration) authenticated(access, false)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                if (generation != validationGeneration) return@launch
                 if (!client.hasSession) {
                     showLogin(R.string.account_session_expired)
                 } else {
@@ -94,6 +99,8 @@ internal class AccountGateController(
                     view<View>(R.id.accountRetry).visibility = View.VISIBLE
                     view<View>(R.id.accountOther).visibility = View.VISIBLE
                 }
+            } finally {
+                if (generation == validationGeneration) validationFinished()
             }
         }
     }

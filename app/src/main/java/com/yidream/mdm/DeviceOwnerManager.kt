@@ -149,6 +149,20 @@ class DeviceOwnerManager(private val context: Context) {
             (installedApp(packageName) == null || !dpm.isApplicationHidden(adminComponent, packageName))
     }.getOrDefault(false)
 
+    /** Inventory controls mirror the same protections used for a remote application rule. */
+    internal fun remotelyManageablePackages(policy: DevicePolicy,
+                                           installed: Map<String, ApplicationInfo>): Set<String> {
+        if (!isDeviceOwner()) return emptySet()
+        val protected = criticalPackages()
+        val stores = installationChannels()
+        val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
+        val classified = policy.effectiveProfileApps != null
+        return installed.values.filter { app ->
+            DevicePolicy.validPackageName(app.packageName) && app.packageName !in protected &&
+                app.packageName !in stores && canManageApp(app, classified || app.packageName in tracked)
+        }.mapTo(mutableSetOf()) { it.packageName }
+    }
+
     private fun launchablePackages(): Set<String> =
         listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER).flatMap { category ->
             val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
@@ -278,7 +292,10 @@ class DeviceOwnerManager(private val context: Context) {
             "com.android.packageinstaller", "com.google.android.packageinstaller",
             "com.android.phone", "com.android.server.telecom", "com.android.providers.settings",
             "com.android.providers.telephony", "com.android.providers.contacts", "com.android.providers.media",
-            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth").forEach { name ->
+            "com.android.providers.calendar", "com.android.providers.downloads", "com.android.bluetooth",
+            // Firmware Play services are background infrastructure, even when they request video access.
+            // Keep the system-provenance check: an ordinary app cannot exempt itself by using this name.
+            "com.google.android.gms").forEach { name ->
             val app = installedApp(name)
             if (app != null && app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) add(name)
         }

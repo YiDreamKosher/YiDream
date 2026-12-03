@@ -387,6 +387,12 @@ internal object RemoteDevicePolicy {
                 preferences(context).edit().putString("confirmed_policy", confirmed.toBootCache(boot).toString()).commit()
             }
             latest = CachedPolicy(device.first, credential, accepted)
+            if (accepted.revision == policy.revision) service.reportApps(device, policy.revision) {
+                AppInventorySnapshot(context).collect(policy) {
+                    currentCoroutineContext().ensureActive()
+                    check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
+                }
+            }
             PolicySync.Accepted(accepted)
         } catch (error: CancellationException) {
             throw error

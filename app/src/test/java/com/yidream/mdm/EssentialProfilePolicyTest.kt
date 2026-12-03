@@ -53,6 +53,53 @@ class EssentialProfilePolicyTest {
         assertEquals(listOf(PolicyApplyIssue("installation_channel_conflict", name)), issues)
     }
 
+    @Test fun firmwarePlayServicesRemainAvailableWhenVideoPermissionMakesThemAProfileCandidate() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val name = "com.google.android.gms"
+        val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3", profileApps = emptySet())
+        for (provenance in listOf(ApplicationInfo.FLAG_SYSTEM, ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) {
+            installBackgroundVideoPackage(name, provenance)
+            val inventory = ProfileInstalledApplications(context)
+            assertTrue(name in inventory.videos)
+            assertFalse(name in inventory.launchable)
+            val issues = mutableListOf<PolicyApplyIssue>()
+            assertTrue(owner.applyRemoteAppPolicy(rules, issues::add) {})
+            assertTrue(issues.isEmpty())
+            assertFalse(owner.isAppBlocked(name))
+            assertFalse(owner.setAppBlocked(name, true))
+            assertTrue(owner.applyUsbAppProfile(UsbAppProfile(UsbAppProfileType.MP3, emptySet())))
+            assertFalse(owner.isAppBlocked(name))
+            // Infrastructure visibility does not grant an application allowance in the profile.
+            assertFalse(owner.isAppAllowedByPolicy(name, rules))
+        }
+    }
+
+    @Test fun aThirdPartyPlayServicesNameAndUnlistedSystemFilesRemainBlocked() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val impostor = "com.google.android.gms"
+        val files = "com.google.android.apps.nbu.files"
+        installBackgroundVideoPackage(impostor)
+        installBackgroundVideoPackage(files, ApplicationInfo.FLAG_SYSTEM)
+        val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3", profileApps = emptySet())
+        assertTrue(owner.applyRemoteAppPolicy(rules) {})
+        assertTrue(owner.isAppBlocked(impostor))
+        assertTrue(owner.isAppBlocked(files))
+    }
+
+    @Test fun anExplicitFirmwarePlayServicesDenialStillReportsAProtectedPackageConflict() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val name = "com.google.android.gms"
+        installBackgroundVideoPackage(name, ApplicationInfo.FLAG_SYSTEM)
+        val issues = mutableListOf<PolicyApplyIssue>()
+        assertFalse(owner.applyRemoteAppPolicy(DevicePolicy(1, mapOf(name to false), emptyMap(),
+            deviceProfile = "mp3", profileApps = emptySet()), issues::add) {})
+        assertEquals(listOf(PolicyApplyIssue("critical_package_conflict", name)), issues)
+        assertFalse(owner.isAppBlocked(name))
+    }
+
     @Test fun modernProfileAndVideoExceptionsSurviveOfflineCachingAndRespectEmptyOwnerDefaults() {
         val json = JSONObject("""{"revision":12,"apps":{},"sites":{},"device_profile":"mp3",
             "profile_apps":["com.example.allowed"],"utility_families":[],"video_blocked":true,
@@ -72,9 +119,20 @@ class EssentialProfilePolicyTest {
 
     @Test fun retainedTwelveAreAllowedButAnAppGrantDoesNotSilentlyAllowFilesVideo() {
         val baseline = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3")
-        for (pkg in listOf("com.jtech.zemer", "fm.jewishmusic.application", "app.tfs.prod", "com.pixel.offlineplayer")) {
+        for (pkg in listOf("com.jtech.zemer", "fm.jewishmusic.application", "app.tfs.prod", "app.tfs.music", "com.pixel.offlineplayer", "com.theveloper.pixelplayer", "com.pixelmusickosher.player.debug")) {
             assertTrue(pkg, baseline.allowsResolvedApp(pkg, false, detectedVideo = true))
         }
+        assertTrue(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin").allowsApp("com.theveloper.pixelplayer"))
+        assertFalse(baseline.copy(apps = mapOf("com.theveloper.pixelplayer" to false)).allowsApp("com.theveloper.pixelplayer"))
+        assertTrue(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin").allowsApp("com.pixelmusickosher.player.debug"))
+        assertFalse(baseline.copy(apps = mapOf("com.pixelmusickosher.player.debug" to false)).allowsApp("com.pixelmusickosher.player.debug"))
+        assertTrue(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin").allowsApp("app.tfs.music"))
+        assertFalse(baseline.copy(apps = mapOf("app.tfs.music" to false)).allowsApp("app.tfs.music"))
+        val nova = "com.teslacoilsw.launcher"
+        assertTrue(baseline.allowsApp(nova))
+        assertTrue(DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin").allowsApp(nova))
+        assertFalse(baseline.copy(apps = mapOf(nova to false)).allowsApp(nova))
+        assertFalse(baseline.allowsResolvedApp(nova, false, detectedVideo = true))
         val files = "com.google.android.apps.nbu.files"
         val appOnly = baseline.copy(apps = mapOf(files to true))
         assertFalse(appOnly.allowsApp(files))
@@ -225,6 +283,18 @@ class EssentialProfilePolicyTest {
         assertFalse(rules.allowsResolvedApp(name, officialUtility = false, detectedVideo = true, utilityVideoException = true))
         assertFalse(rules.copy(videoDenials = setOf(name)).allowsResolvedApp(name,
             officialUtility = true, detectedVideo = true, utilityVideoException = true))
+    }
+
+    private fun installBackgroundVideoPackage(name: String, provenance: Int = 0) {
+        shadowOf(context.packageManager).installPackage(PackageInfo().apply {
+            packageName = name
+            applicationInfo = ApplicationInfo().apply {
+                packageName = name
+                flags = ApplicationInfo.FLAG_INSTALLED or provenance
+                enabled = true
+            }
+            requestedPermissions = arrayOf("android.permission.READ_MEDIA_VIDEO")
+        })
     }
 
     private fun install(name: String, system: Boolean = false, category: String? = null, video: Boolean = false): ActivityInfo {

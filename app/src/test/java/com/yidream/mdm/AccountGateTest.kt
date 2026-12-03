@@ -32,9 +32,11 @@ internal class FakeAppAccountClient(var savedSession: Boolean = false) : AppAcco
     var validationFailure: Exception? = null
     var activationFailure: Exception? = null
     var activations = 0
+    var validations = 0
     override val hasSession get() = savedSession
     var access = AppAccess(AppAccount("test-account", "customer@example.invalid", "+33712345678", true), "90c0e024-62e3-48ec-8c4a-6d148d3745c1")
     override suspend fun validateSession(): AppAccess {
+        validations++
         validationFailure?.let { throw it }
         check(savedSession)
         return access

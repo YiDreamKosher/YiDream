@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="protection_complete_action">Finish protection</string>
+  <string name="protection_complete_online">Connect the phone to the Internet to finish protection.</string>
+  <string name="protection_complete_unavailable">Preparation cannot be finished yet. Check the profile with your administrator.</string>
+</resources>
