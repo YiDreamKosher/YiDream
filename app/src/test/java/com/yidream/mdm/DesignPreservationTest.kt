@@ -141,7 +141,10 @@ class DesignPreservationTest {
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsMenu).visibility)
         capture("settings", 360, 800)
         activity.findViewById<View>(R.id.settingsOpenAccount).performClick()
-        assertTrue(activity.findViewById<View>(R.id.accountLogout).isShown)
+        assertTrue(activity.findViewById<View>(R.id.accountIdentity).isShown)
+        assertTrue(activity.findViewById<View>(R.id.accountCopyDeviceId).hasOnClickListeners())
+        assertEquals("The managed account has no voluntary sign-out action", 0,
+            activity.resources.getIdentifier("accountLogout", "id", activity.packageName))
         capture("settings-account", 360, 800)
         activity.findViewById<View>(R.id.settingsBack).performClick()
         activity.findViewById<View>(R.id.settingsOpenLanguage).performClick()

@@ -1,3 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
   <item name="contactLabel" type="id" />
+  <item name="themeLight" type="id" />
+  <item name="themeDark" type="id" />
+  <item name="themeSystem" type="id" />
+  <item name="workspaceAccount" type="id" />
 </resources>

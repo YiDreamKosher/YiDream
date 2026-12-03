@@ -33,6 +33,7 @@ internal class FakeAppAccountClient(var savedSession: Boolean = false) : AppAcco
     var activationFailure: Exception? = null
     var activations = 0
     var validations = 0
+    var logouts = 0
     override val hasSession get() = savedSession
     var access = AppAccess(AppAccount("test-account", "customer@example.invalid", "+33712345678", true), "90c0e024-62e3-48ec-8c4a-6d148d3745c1")
     override suspend fun validateSession(): AppAccess {
@@ -47,7 +48,7 @@ internal class FakeAppAccountClient(var savedSession: Boolean = false) : AppAcco
         savedSession = true
         return access
     }
-    override suspend fun logout() { savedSession = false }
+    override suspend fun logout() { logouts++; savedSession = false }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -155,7 +156,7 @@ class AccountGateTest {
         assertNotNull(activity.findViewById<View>(R.id.pageHome))
     }
 
-    @Test fun signedInAccountSettingsDoNotOfferAnotherActivationCode() {
+    @Test fun signedInAccountSettingsDoNotOfferAnotherActivationCodeOrSignOut() {
         fake.savedSession = true
         launch()
         activity.findViewById<View>(R.id.tabSettings).performClick()
@@ -166,13 +167,30 @@ class AccountGateTest {
             if (view is ViewGroup) buttons(view) else listOfNotNull(view as? Button)
         }
         assertFalse(buttons(account).any { it.text == activity.getString(R.string.account_reactivate) })
-        assertNotNull(account.findViewById<View>(R.id.accountLogout))
+        assertFalse(buttons(account).any { it.text == activity.getString(R.string.account_logout) })
         assertNotNull(account.findViewById<View>(R.id.accountSettingsWhatsApp))
         assertEquals(0, fake.activations)
+        assertEquals(0, fake.logouts)
+        assertTrue(fake.savedSession)
         controller.pause().resume()
         shadowOf(Looper.getMainLooper()).idle()
         assertNotNull(activity.findViewById<View>(R.id.pageHome))
         assertEquals(0, fake.activations)
+        assertEquals(0, fake.logouts)
+    }
+
+    @Test fun failedConnectionOffersRetryWithoutDisconnectingTheManagedAccount() {
+        fake.savedSession = true
+        fake.validationFailure = java.io.IOException("offline")
+        launch()
+        assertTrue(fake.savedSession)
+        assertNull(activity.findViewById<View>(R.id.pageHome))
+        assertTrue(activity.findViewById<View>(R.id.accountRetry).isShown)
+        assertEquals(0, activity.resources.getIdentifier("accountOther", "id", activity.packageName))
+        activity.findViewById<View>(R.id.accountRetry).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, fake.logouts)
+        assertTrue(fake.savedSession)
     }
 
     @Test fun cachedSessionCannotExposeWorkspaceWhenValidationFails() {

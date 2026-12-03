@@ -1,6 +1,7 @@
 package com.yidream.mdm
 
 import android.content.Context
+import android.os.Bundle
 import android.os.Looper
 import android.os.UserManager
 import android.view.View
@@ -23,6 +24,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], shadows = [SingleAdminRestrictionsShadow::class], qualifiers = "en-w360dp-h800dp-xhdpi")
@@ -95,6 +97,38 @@ class UsbProtectionCompletionTest {
         assertEquals(nonce, JSONObject(receipt.readText()).getString("profile_request_id"))
     }
 
+    @Test fun appearanceRecreationPreservesUsbPreparationUntilFreshExplicitCompletion() {
+        launch()
+        activity.findViewById<View>(R.id.tabSettings).performClick()
+        activity.findViewById<View>(R.id.settingsOpenAppearance).performClick()
+        assertEquals(1, fake.validations)
+        assertFalse(owner.isDebuggingBlocked())
+        assertFalse(configuration.exists())
+
+        // Theme and locale changes recreate the Activity after the USB input has
+        // already been consumed, so the preparation state must survive in the Bundle.
+        val state = Bundle()
+        controller.saveInstanceState(state).pause().stop().destroy()
+        controller = Robolectric.buildActivity(MainActivity::class.java).create(state).start().resume()
+        idle()
+
+        assertEquals("Recreated workspace still requires a fresh account validation", 2, fake.validations)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsPageAppearance).visibility)
+        assertFalse("Changing appearance must leave the preparation receipt readable over USB", owner.isDebuggingBlocked())
+        assertEquals(nonce, JSONObject(receipt.readText()).getString("profile_request_id"))
+
+        activity.findViewById<View>(R.id.tabHome).performClick()
+        assertEquals(View.VISIBLE, action.visibility)
+        action.performClick()
+        idle()
+
+        assertEquals("Explicit completion must revalidate again after recreation", 3, fake.validations)
+        assertTrue(owner.isDebuggingBlocked())
+        assertTrue(owner.hasUpdateCompatibleLockdown())
+        assertEquals(View.GONE, action.visibility)
+        assertEquals(nonce, JSONObject(receipt.readText()).getString("profile_request_id"))
+    }
+
     @Test fun rejectedFreshValidationCannotFinishAndDoesNotLeaveADeferredCompletionRequest() {
         launch()
         fake.validationFailure = AccountRequestException(403, "APP_ACCESS_DENIED")
@@ -141,6 +175,39 @@ class UsbProtectionCompletionTest {
         action.performClick()
         idle()
         assertEquals(validations, fake.validations)
+        assertFalse(owner.isDebuggingBlocked())
+    }
+
+    @Test fun receiptFailureRemainsBlockedAfterConsumedConfigurationAndRecreation() {
+        // A directory at the receipt destination makes the real atomic rename fail
+        // after the valid configuration has already been applied and deleted.
+        assertTrue(receipt.mkdirs())
+        launch()
+        assertFalse(configuration.exists())
+        assertTrue(receipt.isDirectory)
+        assertTrue("The imported maintenance key is valid despite the receipt failure",
+            UnlockManager(app).hasKeyConfigured())
+        assertEquals(activity.getString(R.string.lockdown_incomplete),
+            ShadowToast.getTextOfLatestToast().toString())
+        assertFalse(owner.isDebuggingBlocked())
+        assertEquals(View.GONE, action.visibility)
+
+        assertTrue(receipt.delete())
+        val state = Bundle()
+        controller.saveInstanceState(state).pause().stop().destroy()
+        controller = Robolectric.buildActivity(MainActivity::class.java).create(state).start().resume()
+        idle()
+
+        assertFalse(configuration.exists())
+        assertFalse(receipt.exists())
+        assertTrue(UnlockManager(app).hasKeyConfigured())
+        assertEquals(2, fake.validations)
+        assertFalse("A missing input file after recreation must not erase the failed receipt state",
+            owner.isDebuggingBlocked())
+        assertEquals(View.GONE, action.visibility)
+        action.performClick()
+        idle()
+        assertEquals("A failed preparation cannot request another validation to finish", 2, fake.validations)
         assertFalse(owner.isDebuggingBlocked())
     }
 

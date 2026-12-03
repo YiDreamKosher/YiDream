@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="preview_about">About</string>
+  <string name="preview_back_support">‹ Tools and support</string>
+  <string name="preview_theme_title">Theme</string>
+  <string name="preview_theme_light">Light</string>
+  <string name="preview_theme_dark">Dark</string>
+  <string name="preview_theme_system">System</string>
+  <string name="preview_discreet_title">Discreet mode</string>
+  <string name="preview_device_label">Device</string>
+  <string name="preview_phone_label">Phone</string>
+  <string name="preview_device_id_label">Identifier</string>
+  <string name="preview_device_unlinked">No linked device</string>
+  <string name="preview_profile_pending">Pending</string>
+  <string name="preview_account_managed">Your details and this account’s device link are managed by your administrator.</string>
+  <string name="preview_appearance_title">Appearance</string>
+  <string name="preview_appearance_subtitle">Theme and display</string>
+  <string name="preview_language_title">Language</string>
+  <string name="preview_choose_language">Choose a language</string>
+  <string name="preview_support_subtitle">Updates, filter and help</string>
+  <string name="preview_support_contact">Contact</string>
+  <string name="preview_support_contact_subtitle">WhatsApp and contact details</string>
+</resources>

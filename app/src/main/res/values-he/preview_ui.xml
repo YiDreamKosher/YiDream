@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="preview_about">אודות</string>
+  <string name="preview_back_support">‹ כלים ותמיכה</string>
+  <string name="preview_theme_title">ערכת נושא</string>
+  <string name="preview_theme_light">בהיר</string>
+  <string name="preview_theme_dark">כהה</string>
+  <string name="preview_theme_system">מערכת</string>
+  <string name="preview_discreet_title">מצב דיסקרטי</string>
+  <string name="preview_device_label">מכשיר</string>
+  <string name="preview_phone_label">טלפון</string>
+  <string name="preview_device_id_label">מזהה</string>
+  <string name="preview_device_unlinked">לא קושר מכשיר</string>
+  <string name="preview_profile_pending">בהמתנה</string>
+  <string name="preview_account_managed">פרטי החשבון והקישור למכשיר מנוהלים על ידי מנהל המערכת.</string>
+  <string name="preview_appearance_title">מראה</string>
+  <string name="preview_appearance_subtitle">ערכת נושא ותצוגה</string>
+  <string name="preview_language_title">שפה</string>
+  <string name="preview_choose_language">בחירת שפה</string>
+  <string name="preview_support_subtitle">עדכונים, סינון ועזרה</string>
+  <string name="preview_support_contact">יצירת קשר</string>
+  <string name="preview_support_contact_subtitle">WhatsApp ופרטי קשר</string>
+</resources>

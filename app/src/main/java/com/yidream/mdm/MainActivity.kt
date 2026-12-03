@@ -51,10 +51,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabs: Map<String, View>
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppearancePreferences.applySaved(this)
         super.onCreate(savedInstanceState)
         deviceOwnerManager = DeviceOwnerManager(this)
         restoreFilterAppRole()
         unlockManager = UnlockManager(this)
+        usbConfigurationImported = savedInstanceState?.getBoolean("usbPreparationOpen", false) == true
+        usbProfileFailed = savedInstanceState?.getBoolean("usbPreparationFailed", false) == true
         restoredTab = savedInstanceState?.getString("selectedTab")
         restoredSettingsPage = savedInstanceState?.getString("settingsPage")
         // Device Owner filtering and its configuration remain independent from account sign-in.
@@ -137,6 +140,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.rowPairDevice).setOnClickListener { portal.pair() }
         setupTabNavigation()
         setupQuickSettingsLaunch()
+        setupThemePicker()
         setupLanguagePicker()
         AdminContactController(this, findViewById<LinearLayout>(R.id.settingsContactContent)).apply {
             bind()
@@ -145,11 +149,11 @@ class MainActivity : AppCompatActivity() {
         setupVersionAndContact()
 
         settingsMenu.bind(restoredSettingsPage)
+        setupAccountPresentation(access)
         findViewById<View>(R.id.rowRemoveFilter).setOnClickListener { onRemoveFilterClicked() }
 
         findViewById<TextView>(R.id.accountIdentity).apply {
-            text = listOfNotNull(access.account.email, access.account.phone,
-                access.deviceId?.let { getString(R.string.account_device_id, it) }).joinToString("\n")
+            text = access.account.email
             setTextIsSelectable(true)
         }
         findViewById<View>(R.id.accountCopyDeviceId).apply {
@@ -161,24 +165,10 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
-        listOf(R.id.accountCopyDeviceId, R.id.accountSettingsWhatsApp, R.id.accountLogout).forEach { id ->
-            MaterialUi.styleButton(findViewById(id),
-                if (id == R.id.accountLogout) MaterialUi.ButtonKind.DANGER else MaterialUi.ButtonKind.TONAL)
+        listOf(R.id.accountCopyDeviceId, R.id.accountSettingsWhatsApp).forEach { id ->
+            MaterialUi.styleButton(findViewById(id), MaterialUi.ButtonKind.TEXT)
         }
         findViewById<View>(R.id.accountSettingsWhatsApp).setOnClickListener { AccountGateController.openWhatsApp(this) }
-        findViewById<View>(R.id.accountLogout).setOnClickListener {
-            MaterialAlertDialogBuilder(this).setTitle(R.string.account_logout).setMessage(R.string.account_logout_note)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.account_logout) { _, _ ->
-                    portal.pauseStoreUpdates()
-                    mainVisible = false
-                    appUpdates.cancel()
-                    homeAppUpdates.pause()
-                    allowedAppUpdates.pause()
-                    RemoteDevicePolicy.cancel(applicationContext)
-                    accountGate.signOut()
-                }.show()
-        }
         mainVisible = true
         refreshStatus()
         selectTab(MainNavigation.restore(restoredTab))
@@ -205,6 +195,7 @@ class MainActivity : AppCompatActivity() {
         val appsChanged = previous?.deviceProfile != policy.deviceProfile || previous?.apps != policy.apps
         val appRequestsChanged = previous?.appRequestsEnabled != policy.appRequestsEnabled
         visiblePolicy = policy
+        updateAccountProfile(policy)
         if (storeChanged && !storeAvailable) portal.pauseStoreUpdates()
         homeOverview.refresh(policy)
         if (appsChanged || previous?.revision != policy.revision) homeAppUpdates.refresh()
@@ -254,6 +245,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("selectedTab", selectedTab)
+        // Theme and language changes recreate the Activity; they must not end USB preparation.
+        outState.putBoolean("usbPreparationOpen", usbConfigurationImported)
+        outState.putBoolean("usbPreparationFailed", usbProfileFailed)
         outState.putString("settingsPage", if (mainVisible && ::settingsMenu.isInitialized) settingsMenu.selected else restoredSettingsPage)
         super.onSaveInstanceState(outState)
     }
@@ -325,11 +319,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupQuickSettingsLaunch() {
         val launch = QuickSettingsLaunch(this)
-        val button = findViewById<com.google.android.material.button.MaterialButton>(R.id.quickSettingsLauncher)
+        val button = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.quickSettingsLauncher)
         fun refresh() {
-            button.setText(if (launch.launcherHidden) R.string.quick_settings_restore else R.string.quick_settings_hide)
+            button.isChecked = launch.launcherHidden
         }
-        MaterialUi.styleButton(button)
         refresh()
         button.setOnClickListener {
             if (launch.launcherHidden) {
@@ -347,6 +340,101 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupThemePicker() {
+        val list = findViewById<LinearLayout>(R.id.themeOptions)
+        list.removeAllViews()
+        listOf(AppCompatDelegate.MODE_NIGHT_NO to R.string.preview_theme_light,
+            AppCompatDelegate.MODE_NIGHT_YES to R.string.preview_theme_dark,
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM to R.string.preview_theme_system).forEach { (mode, label) ->
+            list.addView(com.google.android.material.radiobutton.MaterialRadioButton(this).apply {
+                id = when (mode) {
+                    AppCompatDelegate.MODE_NIGHT_NO -> R.id.themeLight
+                    AppCompatDelegate.MODE_NIGHT_YES -> R.id.themeDark
+                    else -> R.id.themeSystem
+                }
+                setText(label)
+                textSize = 16f
+                isChecked = AppearancePreferences.selected(this@MainActivity) == mode
+                minHeight = (64 * resources.displayMetrics.density).toInt()
+                setPadding((18 * resources.displayMetrics.density).toInt(), 0,
+                    (18 * resources.displayMetrics.density).toInt(), 0)
+                setTextColor(getColor(R.color.text_primary))
+                setUseMaterialThemeColors(true)
+                setOnClickListener { AppearancePreferences.select(this@MainActivity, mode) }
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    private fun setupAccountPresentation(access: AppAccess) {
+        val initial = access.account.email.firstOrNull()?.uppercaseChar()?.toString() ?: "Y"
+        findViewById<TextView>(R.id.accountAvatar).text = initial
+        findViewById<TextView>(R.id.settingsAccountSubtitle).text = access.account.email
+        findViewById<TextView>(R.id.accountDeviceName).text = android.os.Build.MODEL
+        findViewById<TextView>(R.id.accountPhone).text = access.account.phone
+        findViewById<TextView>(R.id.accountDeviceId).text = access.deviceId ?: getString(R.string.preview_device_unlinked)
+        findViewById<View>(R.id.accountDeviceIdRow).visibility = if (access.deviceId == null) View.GONE else View.VISIBLE
+        updateAccountProfile(visiblePolicy)
+
+        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.workspaceToolbar)
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        // Keep a 48dp action target around the smaller visual avatar.
+        val action = android.widget.FrameLayout(this).apply {
+            id = R.id.workspaceAccount
+            contentDescription = getString(R.string.account_settings_title)
+            isClickable = true
+            isFocusable = true
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Button::class.java.name
+                }
+            }
+            layoutParams = androidx.appcompat.widget.ActionMenuView.LayoutParams(dp(48), dp(48))
+            foreground = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless))
+                .let { attributes -> attributes.getDrawable(0).also { attributes.recycle() } }
+            setOnClickListener {
+                selectTab("settings")
+                settingsMenu.open("account")
+            }
+        }
+        action.addView(TextView(this).apply {
+            text = initial
+            gravity = android.view.Gravity.CENTER
+            textSize = 15f
+            setTextColor(getColor(R.color.on_secondary_container))
+            setBackgroundResource(R.drawable.bg_account_avatar)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, android.widget.FrameLayout.LayoutParams(dp(36), dp(36), android.view.Gravity.CENTER))
+        toolbar.menu.add(getString(R.string.account_settings_title)).apply {
+            setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+            actionView = action
+        }
+        if (resources.configuration.screenWidthDp >= 320) toolbar.addView(TextView(this).apply {
+            text = "בס״ד"
+            textDirection = View.TEXT_DIRECTION_RTL
+            textSize = 13f
+            setTextColor(getColor(R.color.text_secondary))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, androidx.appcompat.widget.Toolbar.LayoutParams(-2, -2,
+            android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { marginEnd = dp(8) })
+        // Toolbar logos use intrinsic icon size unless explicitly constrained.
+        for (index in 0 until toolbar.childCount) {
+            val child = toolbar.getChildAt(index)
+            if (child is android.widget.ImageView && child.drawable === toolbar.logo) {
+                child.layoutParams = child.layoutParams.apply { width = dp(25); height = dp(25) }
+            }
+        }
+    }
+
+    private fun updateAccountProfile(policy: DevicePolicy?) {
+        findViewById<TextView>(R.id.accountProfileName)?.text = when (policy?.deviceProfile) {
+            "mp3" -> getString(R.string.home_material_profile_mp3)
+            "qin" -> getString(R.string.home_material_profile_qin)
+            else -> getString(R.string.preview_profile_pending)
+        }
+    }
+
     // ------------------------------------------------------------------
     // Réglages — langue
     // ------------------------------------------------------------------
@@ -358,13 +446,14 @@ class MainActivity : AppCompatActivity() {
         val currentLanguage = AppCompatDelegate.getApplicationLocales().get(0)?.language
             ?: resources.configuration.locales[0].language
         val selected = when (currentLanguage) { "iw" -> "he"; "ji" -> "yi"; else -> currentLanguage }
+        findViewById<TextView>(R.id.settingsLanguageSubtitle).text = options.firstOrNull { it.first == selected }?.second ?: "English"
         options.forEach { (tag, label) ->
             row.addView(com.google.android.material.radiobutton.MaterialRadioButton(this).apply {
                 text = label
                 textSize = 16f
                 isChecked = tag == selected
-                minHeight = (52 * resources.displayMetrics.density).toInt()
-                setPadding((8 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt(), 0)
+                minHeight = (64 * resources.displayMetrics.density).toInt()
+                setPadding((18 * resources.displayMetrics.density).toInt(), 0, (18 * resources.displayMetrics.density).toInt(), 0)
                 setTextColor(getColor(R.color.accent_navy))
                 setUseMaterialThemeColors(true)
                 contentDescription = label

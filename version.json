@@ -1,7 +1,7 @@
 {
-  "versionCode": 30,
-  "versionName": "v6.7.2",
+  "versionCode": 31,
+  "versionName": "v6.7.3",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Correction de la finalisation de protection USB et du masquage des services Google Play. Liste et réactivation à distance des applications masquées depuis Suite. Pixel Player, Yuni, 24Six Music et Nova Launcher ajoutés à la base MP3/Qin ; 24Six reste autorisée."
+  "changelog": "Interface Material 3 de la preview : réglages groupés, avatar de compte, sous-menus et choix du thème. Le compte reste lié au téléphone sans déconnexion volontaire ; les révocations par l’administrateur restent effectives. Fichiers Android autorisé dans les profils de base, avec respect des refus par appareil."
 }
