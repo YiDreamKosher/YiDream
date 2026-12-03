@@ -31,6 +31,7 @@ internal class CatalogScreenController(
 ) {
     private val container: LinearLayout? get() = activity.findViewById<LinearLayout>(containerId)
     private val deviceOwner = DeviceOwnerManager(activity)
+    private val appIcons = AppIconPresenter(activity)
     private var generation = 0
     private var installing = false
     private var reload: (() -> Unit)? = null
@@ -89,22 +90,24 @@ internal class CatalogScreenController(
             clipToOutline = true
         }
         row.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginEnd = dp(14) })
-        val installedIcon = runCatching { activity.packageManager.getApplicationIcon(pkg) }.getOrNull()
-        if (installedIcon != null) {
-            avatar.addView(ImageView(activity).apply {
-                setImageDrawable(installedIcon)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
-        } else {
-            avatar.addView(TextView(activity).apply {
-                this.text = name.trim().split(Regex("\\s+")).take(2).joinToString("") { it.take(1) }.uppercase(Locale.ROOT)
-                textSize = 23f
-                setTextColor(palette.second)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                gravity = Gravity.CENTER
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, FrameLayout.LayoutParams(-1, -1))
+        val image = ImageView(activity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val initials = TextView(activity).apply {
+            this.text = name.trim().split(Regex("\\s+")).take(2).joinToString("") { it.take(1) }.uppercase(Locale.ROOT)
+            textSize = 23f
+            setTextColor(palette.second)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        avatar.addView(image, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
+        avatar.addView(initials, FrameLayout.LayoutParams(-1, -1))
+        val request = generation
+        val target = container
+        appIcons.bind(image, initials, pkg, AppIconUrl.fromCatalog(app)) {
+            request == generation && container === target
         }
         val heading = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         row.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
@@ -150,6 +153,7 @@ internal class CatalogScreenController(
         val target = container ?: return
         reload = { load(onPair) }
         val request = ++generation
+        appIcons.clear()
         loadJob?.cancel()
         target.removeAllViews()
         val intro = card(intro = true)
@@ -218,6 +222,7 @@ internal class CatalogScreenController(
 
     fun pause() {
         generation++
+        appIcons.clear()
         loadJob?.cancel()
         installJob?.cancel()
     }

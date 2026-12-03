@@ -5,4 +5,5 @@
   <item name="themeDark" type="id" />
   <item name="themeSystem" type="id" />
   <item name="workspaceAccount" type="id" />
+  <item name="approvedAppIconRequest" type="id" />
 </resources>

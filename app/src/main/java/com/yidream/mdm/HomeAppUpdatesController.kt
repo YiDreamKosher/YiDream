@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -45,6 +46,7 @@ internal class HomeAppUpdatesController(
     private val currentPolicy: () -> DevicePolicy? = { RemoteDevicePolicy.current(activity) }
 ) {
     private val owner = DeviceOwnerManager(activity)
+    private val appIcons = AppIconPresenter(activity)
     private val container: LinearLayout? get() = activity.findViewById(R.id.homeUpdatesContent)
     private var releases = emptyList<JSONObject>()
     private var generation = 0
@@ -96,6 +98,7 @@ internal class HomeAppUpdatesController(
         releases = emptyList()
         progress = null
         summary = null
+        appIcons.clear()
         container?.apply { removeAllViews(); visibility = View.GONE }
         adaptProtectionHeader(false)
     }
@@ -168,6 +171,7 @@ internal class HomeAppUpdatesController(
 
     private fun render() {
         val target = container ?: return
+        appIcons.clear()
         target.removeAllViews()
         val visible = if (usable()) releases.filter(::eligible) else emptyList()
         if (!usable() || (visible.isEmpty() && summary == null && !installing)) {
@@ -202,10 +206,27 @@ internal class HomeAppUpdatesController(
             gravity = Gravity.CENTER_VERTICAL
         }
         card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        row.addView(ImageView(activity).apply {
-            setImageDrawable(info.applicationInfo?.loadIcon(activity.packageManager))
+        val avatar = FrameLayout(activity)
+        row.addView(avatar, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(13) })
+        val image = ImageView(activity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(13) })
+        }
+        val initials = TextView(activity).apply {
+            text = info.applicationInfo?.loadLabel(activity.packageManager)?.toString()?.take(1)?.uppercase().orEmpty()
+            gravity = Gravity.CENTER
+            textSize = 20f
+            setTextColor(activity.getColor(R.color.on_secondary_container))
+            setBackgroundResource(R.drawable.bg_account_avatar)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        avatar.addView(image, FrameLayout.LayoutParams(-1, -1))
+        avatar.addView(initials, FrameLayout.LayoutParams(-1, -1))
+        val request = generation
+        val target = container
+        appIcons.bind(image, initials, info.packageName, AppIconUrl.fromCatalog(release)) {
+            request == generation && container === target && usable()
+        }
         val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
         paragraph(text, info.applicationInfo?.loadLabel(activity.packageManager)?.toString() ?: info.packageName)

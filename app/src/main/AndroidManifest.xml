@@ -26,7 +26,7 @@
       <data android:scheme="market" />
     </intent>
   </queries>
-  <application android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:theme="@style/Theme.YiDream" android:supportsRtl="true">
+  <application android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="@string/app_name" android:theme="@style/Theme.YiDream" android:supportsRtl="true">
     <activity android:name=".LauncherActivity" android:exported="false" android:label="@string/app_name">
             </activity>
     <activity android:name=".ManagedBrowserActivity" android:exported="false" />
