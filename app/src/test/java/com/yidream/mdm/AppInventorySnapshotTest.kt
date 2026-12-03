@@ -29,11 +29,18 @@ class AppInventorySnapshotTest {
             flags = (if (installed) ApplicationInfo.FLAG_INSTALLED else 0) or
                 (if (system) ApplicationInfo.FLAG_SYSTEM else 0)
         }
-        shadowOf(app.packageManager).installPackage(PackageInfo().apply {
+        val packageInfo = PackageInfo().apply {
             packageName = name
             applicationInfo = info
             requestedPermissions = if (video) arrayOf("android.permission.READ_MEDIA_VIDEO") else emptyArray()
-        })
+        }
+        val packages = shadowOf(app.packageManager)
+        if (installed) {
+            packages.installPackage(packageInfo)
+        } else {
+            // installPackage always adds FLAG_INSTALLED, even for a previously removed app.
+            packages.addPackageNoDefaults(packageInfo)
+        }
     }
 
     private fun rows(snapshot: JSONObject): Map<String, JSONObject> = snapshot.getJSONArray("apps").let { entries ->
@@ -115,6 +122,8 @@ class AppInventorySnapshotTest {
         }
         val sanitized = rows(AppInventorySnapshot.encode(listOf(entry(1, "\u0000\nVisible\u0085")), 1))
         assertEquals("Visible", sanitized.getValue("com.example.app1").getString("label"))
+        val blank = rows(AppInventorySnapshot.encode(listOf(entry(2, "\uFEFF\u00A0")), 1))
+        assertEquals("com.example.app2", blank.getValue("com.example.app2").getString("label"))
     }
 
     @Test fun anUnmanagedOrReplacedSessionCannotProduceAnInventory() = runBlocking {

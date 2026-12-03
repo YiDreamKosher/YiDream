@@ -54,7 +54,7 @@ internal class AppInventorySnapshot(
 
         private fun label(value: String, fallback: String): String {
             val safe = StringBuilder()
-            value.codePoints().filter { !Character.isISOControl(it) && it !in 0xD800..0xDFFF }
+            value.codePoints().filter { !Character.isISOControl(it) && it != 0xFEFF && it !in 0xD800..0xDFFF }
                 .limit(120).forEach { safe.appendCodePoint(it) }
             return safe.toString().trim().ifEmpty { fallback.take(120) }
         }
