@@ -97,6 +97,7 @@ internal class HomeAppUpdatesController(
         progress = null
         summary = null
         container?.apply { removeAllViews(); visibility = View.GONE }
+        adaptProtectionHeader(false)
     }
 
     @Suppress("DEPRECATION")
@@ -171,13 +172,16 @@ internal class HomeAppUpdatesController(
         val visible = if (usable()) releases.filter(::eligible) else emptyList()
         if (!usable() || (visible.isEmpty() && summary == null && !installing)) {
             target.visibility = View.GONE
+            adaptProtectionHeader(false)
             return
         }
         target.visibility = View.VISIBLE
+        adaptProtectionHeader(true)
+        target.addView(View(activity).apply { setBackgroundColor(activity.getColor(R.color.divider)) },
+            LinearLayout.LayoutParams(-1, dp(1)))
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundResource(R.drawable.bg_card)
+            setPadding(0, dp(23), 0, dp(16))
         }
         target.addView(card, LinearLayout.LayoutParams(-1, -2))
         paragraph(card, activity.getString(R.string.home_updates_title), heading = true)
@@ -201,7 +205,7 @@ internal class HomeAppUpdatesController(
         row.addView(ImageView(activity).apply {
             setImageDrawable(info.applicationInfo?.loadIcon(activity.packageManager))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(12) })
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(13) })
         val text = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
         paragraph(text, info.applicationInfo?.loadLabel(activity.packageManager)?.toString() ?: info.packageName)
@@ -213,10 +217,28 @@ internal class HomeAppUpdatesController(
     private fun paragraph(parent: LinearLayout, text: String, heading: Boolean = false, secondary: Boolean = false, status: Boolean = false) {
         parent.addView(TextView(activity).apply {
             this.text = text
-            textSize = when { heading -> 18f; secondary || status -> 12f; else -> 14f }
+            textSize = when { heading -> 22f; secondary || status -> 14f; else -> 16f }
             setTextColor(activity.getColor(if (secondary || status) R.color.text_secondary else R.color.text_primary))
-            if (heading) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             if (status) { id = R.id.homeAppUpdatesStatus; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         }, LinearLayout.LayoutParams(-1, -2).apply { if (status) topMargin = dp(12) })
+    }
+
+    private fun adaptProtectionHeader(withUpdates: Boolean) {
+        val compact = activity.resources.configuration.screenWidthDp < 320
+        activity.findViewById<View>(R.id.homeHero)?.apply {
+            setPadding(paddingLeft, if (withUpdates) dp(if (compact) 12 else 16)
+                else activity.resources.getDimensionPixelSize(R.dimen.home_hero_top), paddingRight, dp(26))
+        }
+        activity.findViewById<View>(R.id.homeProtectionEmblem)?.apply {
+            val size = if (withUpdates) dp(if (compact) 50 else 64)
+                else activity.resources.getDimensionPixelSize(R.dimen.home_emblem_size)
+            layoutParams = layoutParams.apply { width = size; height = size }
+        }
+        activity.findViewById<View>(R.id.homeProtectionIcon)?.apply {
+            val size = if (withUpdates) dp(if (compact) 29 else 36)
+                else activity.resources.getDimensionPixelSize(R.dimen.home_emblem_icon_size)
+            layoutParams = layoutParams.apply { width = size; height = size }
+        }
     }
 }

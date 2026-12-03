@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="preview_about">À propos</string>
+  <string name="preview_back_support">‹ Outils et assistance</string>
+  <string name="preview_theme_title">Thème</string>
+  <string name="preview_theme_light">Clair</string>
+  <string name="preview_theme_dark">Sombre</string>
+  <string name="preview_theme_system">Système</string>
+  <string name="preview_discreet_title">Mode discret</string>
+  <string name="preview_device_label">Appareil</string>
+  <string name="preview_phone_label">Téléphone</string>
+  <string name="preview_device_id_label">Identifiant</string>
+  <string name="preview_device_unlinked">Aucun appareil associé</string>
+  <string name="preview_profile_pending">En attente</string>
+  <string name="preview_account_managed">Vos coordonnées et la liaison de ce compte sont gérées par votre administrateur.</string>
+  <string name="preview_appearance_title">Apparence</string>
+  <string name="preview_appearance_subtitle">Thème et affichage</string>
+  <string name="preview_language_title">Langue</string>
+  <string name="preview_choose_language">Choisir une langue</string>
+  <string name="preview_support_subtitle">Mises à jour, filtre et aide</string>
+  <string name="preview_support_contact">Contact</string>
+  <string name="preview_support_contact_subtitle">WhatsApp et coordonnées</string>
+</resources>

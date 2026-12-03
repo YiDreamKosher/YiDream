@@ -79,7 +79,6 @@ internal class AccountGateController(
         reactivationPrompt = false
         setCheckingScreen()
         view<Button>(R.id.accountRetry).setOnClickListener { checkSession() }
-        view<Button>(R.id.accountOther).setOnClickListener { signOut() }
         task = activity.lifecycleScope.launch {
             try {
                 val access = client.validateSession()
@@ -97,7 +96,6 @@ internal class AccountGateController(
                         else R.string.account_check_failed
                     )
                     view<View>(R.id.accountRetry).visibility = View.VISIBLE
-                    view<View>(R.id.accountOther).visibility = View.VISIBLE
                 }
             } finally {
                 if (generation == validationGeneration) validationFinished()
@@ -140,7 +138,7 @@ internal class AccountGateController(
     private fun setAccountScreen() {
         activity.setContentView(R.layout.activity_account)
         listOf(R.id.accountContinue, R.id.accountKeep, R.id.accountWhatsApp,
-            R.id.accountRetry, R.id.accountOther, R.id.accountMaintenance).forEach { id ->
+            R.id.accountRetry, R.id.accountMaintenance).forEach { id ->
             MaterialUi.styleButton(view<MaterialButton>(id),
                 if (id == R.id.accountContinue || id == R.id.accountRetry) MaterialUi.ButtonKind.PRIMARY
                 else MaterialUi.ButtonKind.TONAL)
@@ -172,22 +170,6 @@ internal class AccountGateController(
         error is AccountRequestException && error.status in listOf(400, 401, 403) -> R.string.account_code_refused
         else -> R.string.account_network_error
     })
-
-    fun signOut() {
-        task?.cancel()
-        setCheckingScreen()
-        view<TextView>(R.id.accountCheckMessage).setText(R.string.account_working)
-        task = activity.lifecycleScope.launch {
-            try {
-                client.logout()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // The real client clears local credentials even if the network is unavailable.
-            }
-            showLogin()
-        }
-    }
 
     companion object {
         fun openWhatsApp(activity: AppCompatActivity) {

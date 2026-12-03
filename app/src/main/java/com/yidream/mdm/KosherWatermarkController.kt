@@ -21,19 +21,19 @@ internal class KosherWatermarkController(private val activity: AppCompatActivity
         val card = LinearLayout(activity).apply {
             id = R.id.kosherWatermarkCard
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            setBackgroundResource(R.drawable.bg_glass_card)
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setBackgroundResource(R.drawable.bg_settings_group)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(0) }
         }
         val title = TextView(activity).apply {
             setText(R.string.kosher_wallpaper_title)
             textSize = 16f
             setTextColor(activity.getColor(R.color.accent_navy))
-            setTypeface(typeface, Typeface.BOLD)
+            setTypeface(typeface, Typeface.NORMAL)
         }
         val description = TextView(activity).apply {
             setText(R.string.kosher_wallpaper_summary)
-            textSize = 13f
+            textSize = 14f
             setTextColor(activity.getColor(R.color.text_secondary))
             setPadding(0, dp(8), 0, dp(10))
         }

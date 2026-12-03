@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="preview_about">וועגן</string>
+  <string name="preview_back_support">‹ מכשירים און הילף</string>
+  <string name="preview_theme_title">אויסזען</string>
+  <string name="preview_theme_light">ליכט</string>
+  <string name="preview_theme_dark">טונקל</string>
+  <string name="preview_theme_system">סיסטעם</string>
+  <string name="preview_discreet_title">דיסקרעטער מאָדוס</string>
+  <string name="preview_device_label">מיטל</string>
+  <string name="preview_phone_label">טעלעפאָן</string>
+  <string name="preview_device_id_label">אידענטיפיקאַטאָר</string>
+  <string name="preview_device_unlinked">קיין מיטל איז נישט פֿאַרבונדן</string>
+  <string name="preview_profile_pending">אין וואַרט</string>
+  <string name="preview_account_managed">אײַערע פּרטים און די פֿאַרבינדונג צום מיטל ווערן געפֿירט דורך אײַער אַדמיניסטראַטאָר.</string>
+  <string name="preview_appearance_title">אויסזען</string>
+  <string name="preview_appearance_subtitle">טעמע און תצוגה</string>
+  <string name="preview_language_title">שפּראַך</string>
+  <string name="preview_choose_language">אויסקלײַבן אַ שפּראַך</string>
+  <string name="preview_support_subtitle">דערהײַנטיקונגען, פֿילטער און הילף</string>
+  <string name="preview_support_contact">קאָנטאַקט</string>
+  <string name="preview_support_contact_subtitle">WhatsApp און קאָנטאַקט־פּרטים</string>
+</resources>

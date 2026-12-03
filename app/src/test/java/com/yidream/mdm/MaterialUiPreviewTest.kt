@@ -112,6 +112,67 @@ class MaterialUiPreviewTest {
         capture(activity, "material-home-mp3", 360, 800)
     }
 
+    @Test fun nativeSettingsAndManagedAccountUseTheApprovedPreviewStructure() {
+        val activity = launch(signedIn = true)
+        activity.findViewById<View>(R.id.tabSettings).performClick()
+        assertSame(activity.findViewById<View>(R.id.settingsOpenAppearance).parent,
+            activity.findViewById<View>(R.id.settingsOpenLanguage).parent)
+        capture(activity, "material-preview-settings", 360, 800)
+        activity.findViewById<View>(R.id.workspaceAccount).performClick()
+        assertTrue(activity.findViewById<View>(R.id.settingsPageAccount).isShown)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsPageTitle).visibility)
+        assertEquals(0, activity.resources.getIdentifier("accountLogout", "id", activity.packageName))
+        capture(activity, "material-preview-managed-account", 360, 800)
+        activity.findViewById<View>(R.id.settingsBack).performClick()
+        activity.findViewById<View>(R.id.settingsOpenAppearance).performClick()
+        assertEquals(3, activity.findViewById<ViewGroup>(R.id.themeOptions).childCount)
+        capture(activity, "material-preview-appearance", 360, 800)
+        activity.findViewById<View>(R.id.settingsBack).performClick()
+        activity.findViewById<View>(R.id.settingsOpenSupport).performClick()
+        assertTrue(activity.findViewById<View>(R.id.settingsOpenAbout).isShown)
+        capture(activity, "material-preview-support", 360, 800)
+    }
+
+    @Test fun darkSettingsKeepReadableTextAndTheirAccountAction() {
+        val activity = launch(signedIn = true, dark = true)
+        activity.findViewById<View>(R.id.tabSettings).performClick()
+        assertTrue(ColorUtils.calculateContrast(activity.getColor(R.color.text_primary),
+            activity.getColor(R.color.surface_card)) >= 4.5)
+        assertTrue(ColorUtils.calculateContrast(activity.getColor(R.color.text_secondary),
+            activity.getColor(R.color.surface_card)) >= 4.5)
+        assertTrue(activity.findViewById<View>(R.id.workspaceAccount).isShown)
+        capture(activity, "material-preview-settings-dark", 360, 800)
+    }
+
+    @Test fun pendingAuthorizedUpdatesKeepTheHomeOverviewCompact() {
+        val activity = launch(signedIn = true)
+        protectedHome(activity, "mp3")
+        shadowOf(activity.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+            packageName = "com.jtech.zemer"
+            @Suppress("DEPRECATION")
+            versionCode = 1
+            applicationInfo = android.content.pm.ApplicationInfo().apply {
+                packageName = "com.jtech.zemer"
+                nonLocalizedLabel = "Zemer"
+                enabled = true
+                flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED
+            }
+        })
+        val updates = HomeAppUpdatesController(activity, { true }, object : HomeAppUpdatesClient {
+            override val ready = true
+            override suspend fun catalog() = org.json.JSONArray().put(org.json.JSONObject()
+                .put("package_name", "com.jtech.zemer").put("version_code", 2).put("version_name", "2.0")
+                .put("apk_url", "https://example.invalid/zemer.apk").put("sha256", "a".repeat(64)))
+            override suspend fun install(release: org.json.JSONObject): SilentInstaller.Result = error("Rendering cannot install")
+        }, { DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "mp3") })
+        updates.refresh()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.homeUpdatesContent).visibility)
+        assertTrue(activity.findViewById<View>(R.id.homeAppUpdatesAction).hasOnClickListeners())
+        capture(activity, "material-preview-home-updates", 360, 800)
+        updates.pause()
+    }
+
     @Test
     @Config(qualifiers = "he-w240dp-h320dp-mdpi")
     fun compactHebrewHomePreservesProfileVisibilityAndNativeRightToLeftLayout() {
@@ -122,6 +183,11 @@ class MaterialUiPreviewTest {
         assertEquals(View.GONE, activity.findViewById<View>(R.id.tabSites).visibility)
         assertTrue(activity.findViewById<View>(R.id.tabSettings).hasOnClickListeners())
         capture(activity, "material-home-mp3-hebrew-small", 240, 320)
+        activity.findViewById<View>(R.id.tabSettings).performClick()
+        capture(activity, "material-preview-settings-hebrew-small", 240, 320)
+        activity.findViewById<View>(R.id.workspaceAccount).performClick()
+        assertTrue(activity.findViewById<View>(R.id.settingsPageAccount).isShown)
+        capture(activity, "material-preview-account-hebrew-small", 240, 320)
     }
 
     private fun protectedHome(activity: MainActivity, profile: String) {

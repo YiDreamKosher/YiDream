@@ -142,6 +142,26 @@ class EssentialProfilePolicyTest {
         assertFalse(baseline.allowsApp("it.ncaferra.pixelplayerfree"))
     }
 
+    @Test fun stockAndroidFilesAreInheritedWithAnExplicitVideoExceptionAndDeviceDenialsStillWin() {
+        for (profile in listOf("mp3", "qin")) {
+            val rules = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = profile)
+            val usb = UsbAppProfile(UsbAppProfileType.valueOf(profile.uppercase()),
+                requireNotNull(DeviceAppProfile.packages(profile)))
+            for (name in listOf("com.android.documentsui", "com.google.android.documentsui")) {
+                assertTrue(name in DeviceAppProfile.knownVideoPackages)
+                assertTrue(rules.allowsResolvedApp(name, false, detectedVideo = true))
+                assertTrue(usb.allows(name, emptyMap(), detectedVideo = true))
+                assertFalse(rules.copy(apps = mapOf(name to false)).allowsApp(name))
+                assertFalse(rules.copy(videoDenials = setOf(name)).allowsApp(name))
+                assertFalse(rules.copy(profileApps = emptySet()).allowsApp(name))
+                assertFalse(usb.copy(videoDenials = setOf(name)).allows(name, emptyMap()))
+                assertFalse(usb.allows(name, mapOf(name to false)))
+            }
+            assertFalse(rules.allowsApp("com.google.android.apps.nbu.files"))
+            assertFalse(rules.allowsApp("com.sec.android.app.myfiles"))
+        }
+    }
+
     @Test fun aVideoDenialOverridesQinAndInheritedExceptionsOnlyWhenVideoCapable() {
         val policy = DevicePolicy(1, emptyMap(), emptyMap(), deviceProfile = "qin",
             videoDenials = setOf("app.tfs.prod", "com.jtech.zemer"))

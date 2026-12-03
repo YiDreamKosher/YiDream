@@ -204,11 +204,10 @@ jobs:
           tag_name: ${{ needs.build.outputs.version_tag }}
           target_commitish: ${{ github.sha }}
           name: YiDream ${{ needs.build.outputs.version_tag }}
+          generate_release_notes: true
           body: |
-            Device policy reports now identify the application, permission or security setting Android could not confirm. Reports contain only bounded categories and identifiers, with the client and Android versions.
-            Home explains security settings that need attention. YiDream Suite displays the device's specific reasons and refreshes status without overwriting unsaved settings.
-            A failed rule remains a failed rule: this update does not bypass protection, grant unapproved apps, clear device errors, or automatically reconfigure a phone.
-            Reversible app hiding, account and device-session checks, signed updates, the minimal Material 3 home and optional circular Kosher wallpaper remain available.
+            APK officiel YiDream, signé avec le certificat de production existant.
+            Les changements de cette version sont listés ci-dessous à partir des mises à jour intégrées.
           files: release/yidream.apk
           fail_on_unmatched_files: true
         env:

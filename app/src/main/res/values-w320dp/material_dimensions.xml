@@ -1,6 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <dimen name="page_spacing">20dp</dimen>
-    <dimen name="screen_title_size">28sp</dimen>
-    <dimen name="tab_label_size">14sp</dimen>
-    <dimen name="app_bar_height">64dp</dimen>
+  <dimen name="page_spacing">20dp</dimen>
+  <dimen name="screen_title_size">28sp</dimen>
+  <dimen name="tab_label_size">14sp</dimen>
+  <dimen name="app_bar_height">72dp</dimen>
+  <dimen name="home_emblem_size">112dp</dimen>
+  <dimen name="home_emblem_icon_size">53dp</dimen>
+  <dimen name="home_hero_top">38dp</dimen>
 </resources>
