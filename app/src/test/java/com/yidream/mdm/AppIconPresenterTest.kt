@@ -72,6 +72,7 @@ class AppIconPresenterTest {
         val pm = activity.packageManager
         val shadow = shadowOf(pm)
         shadow.installPackage(PackageInfo().apply { packageName = pkg; applicationInfo = app; activities = arrayOf(alias) })
+        shadow.addOrUpdateActivity(alias)
         val component = ComponentName(pkg, alias.name)
         shadow.addIntentFilterForActivity(component, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
         val aliasIcon = ColorDrawable(Color.RED)
