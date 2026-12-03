@@ -71,11 +71,11 @@ class AdminContactControllerTest {
             if (view is ViewGroup) (0 until view.childCount).forEach { addAll(descendants(view.getChildAt(it))) }
         }
         val labels = descendants(content).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(labels.contains(activity.getString(R.string.settings_menu_contact)))
+        assertTrue(labels.contains(activity.getString(R.string.preview_support_contact)))
         assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsPageAccount).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsPageFilter).visibility)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsPageContact).visibility)
-        listOf(R.id.contactWhatsappButton, R.id.contactLabel, R.id.contactUsageButton).forEach { id ->
+        listOf(R.id.contactWhatsappButton, R.id.contactLabel).forEach { id ->
             val button = activity.findViewById<Button>(id)
             assertTrue(button.hasOnClickListeners())
             assertTrue("Contact actions keep a touch target of at least 48dp", button.height >= dp(48))
@@ -93,6 +93,19 @@ class AdminContactControllerTest {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
         }
         bitmap.recycle()
+
+        activity.findViewById<View>(R.id.settingsBack).performClick()
+        activity.findViewById<View>(R.id.settingsOpenAbout).performClick()
+        root.measure(View.MeasureSpec.makeMeasureSpec(dp(360), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(800), View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, dp(360), dp(800))
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsPageContact).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsPageAbout).visibility)
+        val usage = activity.findViewById<Button>(R.id.contactUsageButton)
+        assertTrue("The separate About route keeps the existing terms action", usage.isShown)
+        assertTrue(usage.hasOnClickListeners())
+        assertTrue(usage.height >= dp(48))
+        assertTrue(usage.width >= dp(48))
     }
 
     @Test

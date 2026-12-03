@@ -59,7 +59,7 @@
               <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_account" android:tint="@color/text_secondary" android:layout_marginEnd="16dp" android:importantForAccessibility="no" />
               <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_settings_title" android:textSize="16sp" android:textColor="@color/text_primary" android:textStyle="normal" />
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_menu_account_detail" android:textSize="14sp" android:textColor="@color/text_secondary" android:layout_marginTop="2dp" android:textStyle="normal" android:id="@+id/settingsAccountSubtitle" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_menu_account_detail" android:textSize="14sp" android:textColor="@color/text_secondary" android:layout_marginTop="2dp" android:textStyle="normal" android:id="@+id/settingsAccountSubtitle" android:maxLines="1" android:ellipsize="end" android:textDirection="ltr" />
               </LinearLayout>
               <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="8dp" android:src="@drawable/ic_chevron" android:tint="@color/text_secondary" android:importantForAccessibility="no" />
             </LinearLayout>

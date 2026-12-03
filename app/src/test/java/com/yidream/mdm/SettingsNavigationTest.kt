@@ -134,7 +134,7 @@ class SettingsNavigationTest {
         activity.findViewById<View>(R.id.tabHome).performClick()
         assertTrue(activity.findViewById<View>(R.id.workspaceAccount).performClick())
         assertTrue(activity.findViewById<View>(R.id.settingsPageAccount).isShown)
-        assertEquals("customer@example.invalid", activity.findViewById<android.widget.TextView>(R.id.accountIdentity).text)
+        assertEquals("customer@example.invalid", activity.findViewById<android.widget.TextView>(R.id.accountIdentity).text.toString())
         assertEquals(0, activity.resources.getIdentifier("accountLogout", "id", activity.packageName))
     }
 
@@ -147,6 +147,11 @@ class SettingsNavigationTest {
         activity.findViewById<View>(R.id.themeDark).performClick()
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppearancePreferences.selected(activity))
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
+        // AppCompat posts its real recreation; finish it before explicitly restarting.
+        shadowOf(Looper.getMainLooper()).idle()
+        activity = controller.get()
+        assertNotNull(activity.findViewById<View>(R.id.pageHome))
+        assertTrue(activity.findViewById<AppCompatRadioButton>(R.id.themeDark).isChecked)
         assertFalse(MdmService(activity).paired)
         controller.pause().stop().destroy()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
