@@ -431,6 +431,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.accountProfileName)?.text = when (policy?.deviceProfile) {
             "mp3" -> getString(R.string.home_material_profile_mp3)
             "qin" -> getString(R.string.home_material_profile_qin)
+            "open" -> getString(R.string.home_material_profile_open)
             else -> getString(R.string.preview_profile_pending)
         }
     }

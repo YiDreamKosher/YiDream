@@ -157,9 +157,13 @@ class DeviceOwnerManager(private val context: Context) {
         val stores = installationChannels()
         val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
         val classified = policy.effectiveProfileApps != null
+        val openProfileApps = if (policy.isOpenProfile) {
+            launchablePackages() + usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
+        } else emptySet()
         return installed.values.filter { app ->
             DevicePolicy.validPackageName(app.packageName) && app.packageName !in protected &&
-                app.packageName !in stores && canManageApp(app, classified || app.packageName in tracked)
+                app.packageName !in stores && canManageApp(app,
+                    classified || app.packageName in tracked || app.packageName in openProfileApps)
         }.mapTo(mutableSetOf()) { it.packageName }
     }
 
@@ -167,7 +171,8 @@ class DeviceOwnerManager(private val context: Context) {
         listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER).flatMap { category ->
             val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
             @Suppress("DEPRECATION")
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            context.packageManager.queryIntentActivities(intent,
+                PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_UNINSTALLED_PACKAGES)
                 .map { it.activityInfo.packageName }
         }.toSet()
 
@@ -194,7 +199,10 @@ class DeviceOwnerManager(private val context: Context) {
         val stores = installationChannels()
         val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().toMutableSet()
         val visibilityTracked = visibilityPreferences.getStringSet("hidden", emptySet()).orEmpty()
-        val candidates = if (baseline == null) policy.apps.keys + tracked
+        val usbHidden = if (policy.isOpenProfile) {
+            usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().toMutableSet()
+        } else mutableSetOf()
+        val candidates = if (baseline == null) policy.apps.keys + tracked + usbHidden
             else inventory.launchable + inventory.thirdParty + inventory.videos +
                 DeviceAppProfile.qinPackages + baseline + policy.apps.keys + tracked + visibilityTracked
         var applied = true
@@ -223,7 +231,9 @@ class DeviceOwnerManager(private val context: Context) {
                 }
                 continue
             }
-            if (!canManageApp(app, baseline != null || name in tracked)) {
+            val profileManaged = baseline != null || name in tracked ||
+                (policy.isOpenProfile && (name in usbHidden || name in inventory.launchable))
+            if (!canManageApp(app, profileManaged)) {
                 if (explicit != null) {
                     reportIssue(PolicyApplyIssue("unmanaged_package_conflict", name))
                     applied = false
@@ -255,13 +265,19 @@ class DeviceOwnerManager(private val context: Context) {
                     }
                     applied = false
                 }
-            } else if (allowed && (explicit == true || name in tracked || name in visibilityTracked)) {
+            } else if (allowed && (explicit == true || name in tracked || name in visibilityTracked || name in usbHidden)) {
                 if (hidden && !setAppBlocked(name, false)) {
                     reportIssue(PolicyApplyIssue("restore_refused", name))
                     applied = false
-                } else if (tracked.remove(name) && !persist()) {
-                    reportIssue(PolicyApplyIssue("local_cache_failed", name))
-                    applied = false
+                } else {
+                    if (tracked.remove(name) && !persist()) {
+                        reportIssue(PolicyApplyIssue("local_cache_failed", name))
+                        applied = false
+                    }
+                    if (usbHidden.remove(name) && !usbProfilePreferences.edit().putStringSet("hidden", usbHidden.toSet()).commit()) {
+                        reportIssue(PolicyApplyIssue("local_cache_failed", name))
+                        applied = false
+                    }
                 }
             }
         }

@@ -30,6 +30,30 @@ class DevicePolicyTest {
     }
 
     @Test
+    fun openProfileAllowsUnlistedAppsAndHttpsSitesWhileRespectingDeviceRules() {
+        val json = JSONObject("""{
+            "revision":4,"device_profile":"open","profile_apps":null,
+            "apps":{"com.example.blocked":false},"sites":{"youtube.com":false},
+            "temporary_sites":{},"server_time":"2026-11-12T11:00:00Z"
+        }""")
+        val policy = DevicePolicy.parse(json, requireWindows = true)
+        assertNull(policy.effectiveProfileApps)
+        assertTrue(policy.allowsApp("com.example.newlyinstalled"))
+        assertFalse(policy.allowsApp("com.example.blocked"))
+        assertTrue(policy.permits(URI("https://shopping.example.org/")))
+        assertFalse(policy.permits(URI("https://m.youtube.com/watch")))
+        assertFalse(policy.permits(URI("http://shopping.example.org/")))
+        assertFalse(policy.permits(URI("https://127.0.0.1/")))
+        assertFalse(policy.copy(webSectionEnabled = false).permits(URI("https://shopping.example.org/")))
+
+        val cache = policy.toBootCache(4)
+        assertEquals(policy, DevicePolicy.restoreBootCache(cache, 4, cache.getLong("checked_elapsed")))
+        assertTrue(runCatching {
+            DevicePolicy.parse(json.put("profile_apps", org.json.JSONArray()))
+        }.isFailure)
+    }
+
+    @Test
     fun redirectsCannotFetchAnUnapprovedDomainOrDowngradeHttps() {
         val policy = DevicePolicy(1, emptyMap(), mapOf("example.org" to true))
         val source = URI("https://example.org/a")
