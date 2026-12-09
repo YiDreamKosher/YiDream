@@ -4,7 +4,8 @@ import org.json.JSONObject
 
 internal enum class UsbAppProfileType(val value: String) {
     MP3("mp3"),
-    QIN("qin")
+    QIN("qin"),
+    OPEN("open")
 }
 
 internal data class UsbAppProfile(
@@ -33,7 +34,7 @@ internal data class UsbAppProfile(
         val capable = detectedVideo || packageName in DeviceAppProfile.knownVideoPackages || packageName in videoCapablePackages
         if (rules[packageName] == false || (packageName in videoDenials && capable)) return false
         if (blocksVideo && !utilityVideoException && packageName !in effectiveVideoExceptions && capable) return false
-        return rules[packageName] ?: (packageName in allowedPackages)
+        return rules[packageName] ?: (type == UsbAppProfileType.OPEN || packageName in allowedPackages)
     }
 
     /** A package hidden outside this profile remains under its existing policy. */
@@ -60,6 +61,7 @@ internal data class UsbAppProfile(
                 ?: error("Invalid app profile")
             val packages = config.getJSONArray("allowed_packages")
             require(packages.length() <= MAX_ALLOWED_PACKAGES)
+            require(type != UsbAppProfileType.OPEN || packages.length() == 0)
             fun packageSet(key: String, limit: Int = 100): Set<String> {
                 if (!config.has(key)) return emptySet()
                 val values = config.getJSONArray(key)

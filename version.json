@@ -1,7 +1,7 @@
 {
-  "versionCode": 32,
-  "versionName": "v6.7.4",
+  "versionCode": 33,
+  "versionName": "v6.7.5",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Logos YiDream mieux intégrés et vraies icônes des applications dans la boutique et les mises à jour. Interface Material 3 avec réglages groupés et compte lié au téléphone sans déconnexion volontaire. Fichiers Android reste autorisé dans les profils de base, avec respect des refus par appareil."
+  "changelog": "Le profil Tout ouvert laisse les applications installées et les sites HTTPS autorisés par défaut. Les règles individuelles et les protections de gestion restent actives."
 }

@@ -53,6 +53,51 @@ class EssentialProfilePolicyTest {
         assertEquals(listOf(PolicyApplyIssue("installation_channel_conflict", name)), issues)
     }
 
+    @Test fun openProfileRestoresOnlyYiDreamProfileAppsAndKeepsExplicitBlocks() = runBlocking {
+        val owner = DeviceOwnerManager(context)
+        shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
+        val usbHidden = "com.vendor.usbhidden"
+        val blocked = "com.vendor.explicitlyblocked"
+        val externallyHidden = "com.vendor.externallyhidden"
+        val store = "com.android.vending"
+        for (name in listOf(usbHidden, blocked, externallyHidden, store)) install(name, system = true)
+        assertTrue(owner.dpm.setApplicationHidden(owner.adminComponent, externallyHidden, true))
+        assertTrue(owner.applyUsbAppProfile(UsbAppProfile(UsbAppProfileType.QIN, emptySet())))
+        assertTrue(owner.isAppBlocked(usbHidden))
+        assertTrue(owner.isAppBlocked(blocked))
+        assertTrue(owner.isAppBlocked(store))
+
+        val open = DevicePolicy(2, mapOf(blocked to false), emptyMap(), deviceProfile = "open")
+        assertTrue(owner.applyRemoteAppPolicy(open) {})
+        assertFalse(owner.isAppBlocked(usbHidden))
+        assertTrue(owner.isAppBlocked(blocked))
+        assertTrue(owner.isAppBlocked(externallyHidden))
+        assertTrue(owner.isAppBlocked(store))
+        assertTrue(owner.isDeviceOwner())
+
+        assertTrue(owner.dpm.setApplicationHidden(owner.adminComponent, usbHidden, true))
+        assertTrue(owner.applyRemoteAppPolicy(open.copy(revision = 3, apps = emptyMap())) {})
+        assertTrue(owner.isAppBlocked(usbHidden))
+        assertFalse(owner.isAppBlocked(blocked))
+    }
+
+    @Test fun openUsbProfileKeepsAppsVisibleExceptForDeviceOverrides() {
+        val json = JSONObject("""{
+            "app_profile":"open","allowed_packages":[],"utility_families":[],
+            "app_overrides":{"com.example.blocked":false}
+        }""")
+        val profile = requireNotNull(UsbAppProfile.parse(json))
+        val packages = setOf("com.example.newapp", "com.example.blocked")
+        assertEquals(UsbAppProfileType.OPEN, profile.type)
+        assertEquals(
+            UsbAppProfile.Changes(hide = setOf("com.example.blocked"), restore = setOf("com.example.newapp")),
+            profile.changes(packages, packages, remoteRules = mapOf("com.example.newapp" to false))
+        )
+        assertTrue(runCatching {
+            UsbAppProfile.parse(json.put("allowed_packages", JSONArray(listOf("com.example.newapp"))))
+        }.isFailure)
+    }
+
     @Test fun firmwarePlayServicesRemainAvailableWhenVideoPermissionMakesThemAProfileCandidate() = runBlocking {
         val owner = DeviceOwnerManager(context)
         shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)

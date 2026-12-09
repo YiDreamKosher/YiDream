@@ -74,6 +74,7 @@ internal class HomeOverviewController(
         val profile = when (policy?.deviceProfile) {
             "mp3" -> R.string.home_material_profile_mp3
             "qin" -> R.string.home_material_profile_qin
+            "open" -> R.string.home_material_profile_open
             else -> null
         }
         activity.findViewById<View>(R.id.homeProfileCard).visibility = if (profile == null) View.GONE else View.VISIBLE

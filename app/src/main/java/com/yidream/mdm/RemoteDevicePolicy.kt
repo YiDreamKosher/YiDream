@@ -49,6 +49,7 @@ internal data class DevicePolicy(
 ) {
     data class SiteAccess(val allowed: Boolean, val expiresAt: Instant? = null)
 
+    val isOpenProfile: Boolean get() = deviceProfile == "open"
     val webEnabled: Boolean get() = webSectionEnabled ?: (deviceProfile != "mp3")
     val appStoreEnabled: Boolean get() = appStoreSectionEnabled ?: (deviceProfile != "mp3")
     val canRequestSites: Boolean get() = webEnabled && siteRequestsEnabled
@@ -90,7 +91,7 @@ internal data class DevicePolicy(
         while (true) {
             temporarySites[host]?.takeIf { it > now }?.let { return SiteAccess(true, it) }
             sites[host]?.let { return SiteAccess(it) }
-            if (!host.contains('.')) return SiteAccess(false)
+            if (!host.contains('.')) return SiteAccess(isOpenProfile)
             host = host.substringAfter('.')
         }
     }
@@ -171,7 +172,8 @@ internal data class DevicePolicy(
             val serverTime = if (value.isNull("server_time")) Instant.now()
                 else parseSiteWindowTime(value.getString("server_time"))
             val profile = if (value.isNull("device_profile")) null else value.getString("device_profile")
-            require(profile == null || profile == "mp3" || profile == "qin") { "INVALID_POLICY" }
+            require(profile == null || profile == "mp3" || profile == "qin" || profile == "open") { "INVALID_POLICY" }
+            require(profile != "open" || value.isNull("profile_apps")) { "INVALID_POLICY" }
             fun enabled(key: String): Boolean = if (!value.has(key)) true
                 else value.get(key) as? Boolean ?: error("INVALID_POLICY")
             fun packageSet(key: String, limit: Int = 100): Set<String> {
