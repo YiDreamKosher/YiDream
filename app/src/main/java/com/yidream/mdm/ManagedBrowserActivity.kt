@@ -131,7 +131,7 @@ class ManagedBrowserActivity : AppCompatActivity() {
     }
 
     private fun acceptPolicy(accepted: DevicePolicy, leaseDeadline: Long? = null): Boolean {
-        if (!accepted.webEnabled) {
+        if (!accepted.webEnabled || (accepted.managedChromeEnabled && accepted.chromeFamily)) {
             discardPolicy()
             finish()
             return false

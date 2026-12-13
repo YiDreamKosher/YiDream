@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="managed_sites_open_chrome">פתיחה ב־Chrome</string>
+    <string name="managed_chrome_approved">Chrome פותח אתרים שאושרו למכשיר. גישה זמנית משתמשת בקורא של YiDream.</string>
+    <string name="managed_chrome_family">גלישה ב־Chrome. שירות ה־DNS המשפחתי של Cloudflare מסנן דומיינים ידועים עם תוכן למבוגרים או תוכן זדוני.</string>
+    <string name="managed_chrome_unavailable">Chrome אינו זמין. ודאו שהוא מותקן ושהמכשיר קיבל את הגדרות הגלישה.</string>
+    <string name="managed_sites_open_reader">פתיחה בקורא YiDream</string>
+</resources>

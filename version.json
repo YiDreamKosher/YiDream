@@ -1,7 +1,7 @@
 {
-  "versionCode": 33,
-  "versionName": "v6.7.5",
+  "versionCode": 34,
+  "versionName": "v6.7.6",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Le profil Tout ouvert laisse les applications installées et les sites HTTPS autorisés par défaut. Les règles individuelles et les protections de gestion restent actives."
+  "changelog": "Les sites approuvés s’ouvrent dans Google Chrome. L’administrateur peut activer un DNS familial et régler les exceptions pour chaque appareil."
 }
