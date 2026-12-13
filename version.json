@@ -1,7 +1,7 @@
 {
-  "versionCode": 32,
-  "versionName": "v6.7.4",
+  "versionCode": 34,
+  "versionName": "v6.7.6",
   "apkUrl": "https://yidreamkosher.github.io/YiDream/admin/yidream.apk",
   "apkSha256": "",
-  "changelog": "Logos YiDream mieux intégrés et vraies icônes des applications dans la boutique et les mises à jour. Interface Material 3 avec réglages groupés et compte lié au téléphone sans déconnexion volontaire. Fichiers Android reste autorisé dans les profils de base, avec respect des refus par appareil."
+  "changelog": "Les sites approuvés s’ouvrent dans Google Chrome. L’administrateur peut activer un DNS familial et régler les exceptions pour chaque appareil."
 }

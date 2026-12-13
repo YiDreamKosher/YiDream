@@ -4,9 +4,11 @@ import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.text.InputFilter
 import android.view.View
 import android.widget.AdapterView
@@ -28,6 +30,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.URI
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -133,9 +136,19 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
         val online = access?.offline != true && InternetReachability.hasInternetRoute(activity)
         if (siteRequests) {
             label(content, text(R.string.managed_sites_title), true)
-            if (online) label(content, text(R.string.managed_sites_limits))
+            val policy = RemoteDevicePolicy.current(activity)
+            val chromeRequested = policy?.managedChromeEnabled == true
+            if (online) label(content, text(when {
+                !chromeRequested -> R.string.managed_sites_limits
+                policy?.chromeFamily == true -> R.string.managed_chrome_family
+                else -> R.string.managed_chrome_approved
+            }))
             if (needsPairing(content)) return
-            if (online) action(content, text(R.string.managed_sites_open_approved)) { openSite() }
+            if (online && chromeRequested) {
+                val canOpen = policy?.let { DeviceOwnerManager(activity).canOpenManagedChrome(it) } == true
+                if (canOpen) action(content, text(R.string.managed_sites_open_chrome)) { openInManagedChrome(null) }
+                else label(content, text(R.string.managed_chrome_unavailable))
+            } else if (online) action(content, text(R.string.managed_sites_open_approved)) { openSite() }
             if (requestsAllowed(kind)) action(content, text(R.string.managed_sites_new_request), true) { requestDialog() }
         } else {
             if (requestsAllowed(kind)) action(content, text(R.string.offline_new_app_request), true) { chooseApp() }
@@ -174,10 +187,11 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
                     if (!current()) return@launch
                     content.removeView(state)
                     val policy = RemoteDevicePolicy.current(activity)
+                    val chromeAvailable = policy?.let { DeviceOwnerManager(activity).canOpenManagedChrome(it) } == true
                     for (i in 0 until requests.length()) {
                         val item = requests.getJSONObject(i)
                         if (siteRequests) {
-                            renderSiteRequest(item, status(item), policy)
+                            renderSiteRequest(item, status(item), policy, chromeAvailable)
                         } else {
                             val name = appLabel(item.getString("package_name"))
                             label(content, listOf(name, status(item), item.optString("admin_note"))
@@ -256,7 +270,9 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
             .setNeutralButton(R.string.device_app_request_other) { _, _ -> requestDialog(forApp = true) }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
-    internal fun renderSiteRequest(item: JSONObject, status: String, policy: DevicePolicy? = null) {
+    internal fun renderSiteRequest(
+        item: JSONObject, status: String, policy: DevicePolicy? = null, chromeAvailable: Boolean = false
+    ) {
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
@@ -305,14 +321,48 @@ internal class MdmPortalController(private val activity: AppCompatActivity, priv
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
         val site = item.getString("site_url")
-        if (runCatching { policy?.permits(java.net.URI(site)) == true }.getOrDefault(false)) {
-            val open = action(card, text(R.string.managed_sites_open), true) { openSite(site) }
+        val address = runCatching { URI(site) }.getOrNull()
+        if (address != null && policy != null) {
+            val chrome = chromeAvailable && ChromeManagedPolicy.permits(policy, address)
+            val reader = policy.permits(address) && (!policy.managedChromeEnabled ||
+                policy.siteAccess(address).expiresAt != null)
+            if (!chrome && !reader) return
+            val label = when {
+                chrome -> R.string.managed_sites_open_chrome
+                policy.managedChromeEnabled -> R.string.managed_sites_open_reader
+                else -> R.string.managed_sites_open
+            }
+            val open = action(card, text(label), true) {
+                if (chrome) openInManagedChrome(address) else openSite(site)
+            }
             (open.layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(12); bottomMargin = 0 }
         }
     }
 
+    private fun openInManagedChrome(address: URI?) {
+        val current = RemoteDevicePolicy.current(activity)
+        val owner = DeviceOwnerManager(activity)
+        val intent = if (current == null || !owner.canOpenManagedChrome(current)) null
+            else if (address == null) activity.packageManager.getLaunchIntentForPackage(ChromeManagedPolicy.PACKAGE_NAME)
+            else if (ChromeManagedPolicy.permits(current, address)) Intent(Intent.ACTION_VIEW, Uri.parse(address.toASCIIString()))
+                .setPackage(ChromeManagedPolicy.PACKAGE_NAME)
+            else null
+        if (intent != null) {
+            try {
+                activity.startActivity(intent)
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Chrome can be removed or disabled while this screen is visible.
+            } catch (_: SecurityException) {
+                // Android can withdraw the activity between validation and launch.
+            }
+        }
+        Toast.makeText(activity, R.string.managed_chrome_unavailable, Toast.LENGTH_LONG).show()
+    }
+
     private fun openSite(address: String? = null) {
-        if (RemoteDevicePolicy.current(activity)?.webEnabled == false) return
+        val current = RemoteDevicePolicy.current(activity) ?: return
+        if (!current.webEnabled || (current.managedChromeEnabled && current.chromeFamily)) return
         activity.startActivity(Intent(activity, ManagedBrowserActivity::class.java).apply {
             if (address != null) putExtra("site_address", address)
         })

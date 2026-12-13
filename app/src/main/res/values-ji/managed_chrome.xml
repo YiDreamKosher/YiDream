@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="managed_sites_open_chrome">עפֿענען אין Chrome</string>
+    <string name="managed_chrome_approved">Chrome עפֿנט די דערלויבטע זײַטן פֿאַר דעם טעלעפֿאָן. צײַטווײַליקע צוטריטן ניצן דעם YiDream לייענער.</string>
+    <string name="managed_chrome_family">בלעטערט אין Chrome. דער משפּחה־DNS פֿון Cloudflare פֿילטערט באַקאַנטע שעדלעכע און דערוואַקסענע וועבזײַטן.</string>
+    <string name="managed_chrome_unavailable">Chrome איז נישט בנימצא. קאָנטראָלירט אַז דער בלעטערער איז אינסטאַלירט און די וועב־הגדרות זענען אָנגענומען.</string>
+    <string name="managed_sites_open_reader">עפֿענען אין דעם YiDream לייענער</string>
+</resources>

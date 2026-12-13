@@ -30,6 +30,30 @@ class DevicePolicyTest {
     }
 
     @Test
+    fun openProfileAllowsUnlistedAppsAndHttpsSitesWhileRespectingDeviceRules() {
+        val json = JSONObject("""{
+            "revision":4,"device_profile":"open","profile_apps":null,
+            "apps":{"com.example.blocked":false},"sites":{"youtube.com":false},
+            "temporary_sites":{},"server_time":"2026-11-12T11:00:00Z"
+        }""")
+        val policy = DevicePolicy.parse(json, requireWindows = true)
+        assertNull(policy.effectiveProfileApps)
+        assertTrue(policy.allowsApp("com.example.newlyinstalled"))
+        assertFalse(policy.allowsApp("com.example.blocked"))
+        assertTrue(policy.permits(URI("https://shopping.example.org/")))
+        assertFalse(policy.permits(URI("https://m.youtube.com/watch")))
+        assertFalse(policy.permits(URI("http://shopping.example.org/")))
+        assertFalse(policy.permits(URI("https://127.0.0.1/")))
+        assertFalse(policy.copy(webSectionEnabled = false).permits(URI("https://shopping.example.org/")))
+
+        val cache = policy.toBootCache(4)
+        assertEquals(policy, DevicePolicy.restoreBootCache(cache, 4, cache.getLong("checked_elapsed")))
+        assertTrue(runCatching {
+            DevicePolicy.parse(json.put("profile_apps", org.json.JSONArray()))
+        }.isFailure)
+    }
+
+    @Test
     fun redirectsCannotFetchAnUnapprovedDomainOrDowngradeHttps() {
         val policy = DevicePolicy(1, emptyMap(), mapOf("example.org" to true))
         val source = URI("https://example.org/a")
@@ -106,6 +130,41 @@ class DevicePolicyTest {
         value.getJSONObject("sites").remove("example.org")
         value.getJSONObject("sites").put("127.0.0.1", true)
         assertTrue(runCatching { DevicePolicy.parse(value) }.isFailure)
+    }
+
+    @Test
+    fun onlyTheDedicatedBooleanCanEnableManagedChromeAndItSurvivesCaching() {
+        val value = JSONObject("""{"revision":4,"apps":{"com.android.chrome":true},"sites":{}}""")
+        assertFalse(DevicePolicy.parse(value).managedChromeEnabled)
+        val chrome = JSONObject().put("enabled", "true")
+        value.put("managed_chrome", chrome)
+        assertTrue(runCatching { DevicePolicy.parse(value) }.isFailure)
+        chrome.put("enabled", true).put("mode","family")
+        assertFalse(DevicePolicy.parse(value, acceptsManagedChrome = false).managedChromeEnabled)
+        val enabled = DevicePolicy.parse(value)
+        assertTrue(enabled.managedChromeEnabled)
+        assertTrue(enabled.chromeFamily)
+        assertEquals(enabled, DevicePolicy.parse(enabled.toJson()))
+    }
+
+    @Test fun managedChromePolicyRetainsProfileSectionAndRequestFlagsThroughOfflineCaching() {
+        val value = JSONObject("""{
+            "revision":12,"apps":{},"sites":{"example.org":true},"temporary_sites":{},
+            "server_time":"2026-11-19T14:00:00Z","device_profile":"mp3",
+            "app_requests_enabled":false,"site_requests_enabled":false,
+            "web_enabled":true,"app_store_enabled":false,"managed_chrome":{"enabled":true}
+        }""")
+        val policy = DevicePolicy.parse(value, requireWindows = true)
+        val cache = policy.toBootCache(2)
+        val restored = requireNotNull(DevicePolicy.restoreBootCache(cache, 2, cache.getLong("checked_elapsed")))
+        assertEquals(policy, restored)
+        assertEquals("mp3", restored.deviceProfile)
+        assertTrue(restored.webEnabled)
+        assertFalse(restored.appStoreEnabled)
+        assertFalse(restored.appRequestsEnabled)
+        assertFalse(restored.canRequestSites)
+        assertTrue(restored.managedChromeEnabled)
+        assertFalse(DevicePolicy.parse(value, acceptsManagedChrome = false).managedChromeEnabled)
     }
 
     @Test fun mp3DoesNotOpenPermanentOrTemporaryWebRulesAndKeepsSeparateAppRequestPermission() {

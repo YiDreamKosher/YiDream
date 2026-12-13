@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="managed_sites_open_chrome">Open in Chrome</string>
+    <string name="managed_chrome_approved">Chrome opens the sites approved for this phone. Temporary access uses the YiDream reader.</string>
+    <string name="managed_chrome_family">Browse in Chrome. Cloudflare’s family DNS filters known adult and malicious domains.</string>
+    <string name="managed_chrome_unavailable">Chrome is unavailable. Check that it is installed and the phone has received its web settings.</string>
+    <string name="managed_sites_open_reader">Open in YiDream reader</string>
+</resources>

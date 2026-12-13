@@ -45,10 +45,13 @@ internal data class DevicePolicy(
     val videoExceptions: Set<String>? = null,
     val videoCapablePackages: Set<String> = emptySet(),
     val videoExceptionUtilityFamilies: Set<String>? = null,
-    val videoDenials: Set<String> = emptySet()
+    val videoDenials: Set<String> = emptySet(),
+    val managedChromeEnabled: Boolean = false,
+    val chromeFamily: Boolean = false
 ) {
     data class SiteAccess(val allowed: Boolean, val expiresAt: Instant? = null)
 
+    val isOpenProfile: Boolean get() = deviceProfile == "open"
     val webEnabled: Boolean get() = webSectionEnabled ?: (deviceProfile != "mp3")
     val appStoreEnabled: Boolean get() = appStoreSectionEnabled ?: (deviceProfile != "mp3")
     val canRequestSites: Boolean get() = webEnabled && siteRequestsEnabled
@@ -85,12 +88,12 @@ internal data class DevicePolicy(
     fun permits(address: URI): Boolean = siteAccess(address).allowed
 
     fun siteAccess(address: URI, now: Instant = currentTime()): SiteAccess {
-        if (!webEnabled || !isWebAddress(address)) return SiteAccess(false)
+        if (!webEnabled || (managedChromeEnabled && chromeFamily) || !isWebAddress(address)) return SiteAccess(false)
         var host = address.host.lowercase(Locale.ROOT)
         while (true) {
             temporarySites[host]?.takeIf { it > now }?.let { return SiteAccess(true, it) }
             sites[host]?.let { return SiteAccess(it) }
-            if (!host.contains('.')) return SiteAccess(false)
+            if (!host.contains('.')) return SiteAccess(isOpenProfile && !managedChromeEnabled)
             host = host.substringAfter('.')
         }
     }
@@ -112,6 +115,8 @@ internal data class DevicePolicy(
             videoExceptionUtilityFamilies?.let { put("video_exception_utility_families", JSONArray(it.sorted())) }
             put("video_denials", JSONArray(videoDenials.sorted()))
         }
+        .put("managed_chrome", JSONObject().put("enabled", managedChromeEnabled)
+            .put("mode", if (chromeFamily) "family" else "approved"))
 
     fun toBootCache(boot: Int): JSONObject = toJson()
         .put("server_time", timeAtFetch.toString()).put("checked_elapsed", fetchElapsed).put("boot", boot)
@@ -144,7 +149,8 @@ internal data class DevicePolicy(
         fun parse(
             value: JSONObject,
             requireWindows: Boolean = false,
-            elapsedAtFetch: Long = SystemClock.elapsedRealtime()
+            elapsedAtFetch: Long = SystemClock.elapsedRealtime(),
+            acceptsManagedChrome: Boolean = true
         ): DevicePolicy {
             val revision = when (val number = value.get("revision")) {
                 is Int -> number.toLong()
@@ -171,7 +177,8 @@ internal data class DevicePolicy(
             val serverTime = if (value.isNull("server_time")) Instant.now()
                 else parseSiteWindowTime(value.getString("server_time"))
             val profile = if (value.isNull("device_profile")) null else value.getString("device_profile")
-            require(profile == null || profile == "mp3" || profile == "qin") { "INVALID_POLICY" }
+            require(profile == null || profile == "mp3" || profile == "qin" || profile == "open") { "INVALID_POLICY" }
+            require(profile != "open" || value.isNull("profile_apps")) { "INVALID_POLICY" }
             fun enabled(key: String): Boolean = if (!value.has(key)) true
                 else value.get(key) as? Boolean ?: error("INVALID_POLICY")
             fun packageSet(key: String, limit: Int = 100): Set<String> {
@@ -191,6 +198,10 @@ internal data class DevicePolicy(
                 require(families.distinct().size == families.size && families.all { it in DeviceAppProfile.utilityFamilies })
                 families.toSet()
             }
+            val chrome = if (!acceptsManagedChrome || value.isNull("managed_chrome")) null
+                else value.getJSONObject("managed_chrome").also {
+                    require(it.get("enabled") is Boolean && (!it.has("mode") || it.getString("mode") in setOf("approved", "family")))
+                }
             val utilities = families("utility_families")
             return DevicePolicy(revision, rules("apps", if (value.isNull("profile_apps")) 100 else 300, ::validPackageName),
                 rules("sites", 200, ::validHost), temporarySites, profile,
@@ -202,7 +213,9 @@ internal data class DevicePolicy(
                 if (value.has("video_blocked")) enabled("video_blocked") else null,
                 if (value.has("video_exceptions")) packageSet("video_exceptions", 200) else null,
                 packageSet("video_capable_packages", 200), families("video_exception_utility_families"),
-                packageSet("video_denials")).apply {
+                packageSet("video_denials"),
+                managedChromeEnabled = chrome?.opt("enabled") == true,
+                chromeFamily = chrome?.optString("mode") == "family").apply {
                 timeAtFetch = serverTime
                 fetchElapsed = elapsedAtFetch
             }
@@ -308,9 +321,10 @@ internal object RemoteDevicePolicy {
         foreground = null
     }
 
-    fun cancel(context: Context) {
+    fun cancel(context: Context, closeChrome: Boolean = true) {
         pause()
         latest = null
+        if (closeChrome) DeviceOwnerManager(context).closeManagedChrome()
         preferences(context).edit().remove("confirmed_policy").apply()
         context.getSystemService(JobScheduler::class.java)?.cancel(JOB_ID)
     }
@@ -327,18 +341,23 @@ internal object RemoteDevicePolicy {
             val owner = DeviceOwnerManager(context)
             val rules = current(context) ?: return@withLock false
             if (!owner.isDeviceOwner()) return@withLock false
-            owner.applyRemoteAppPolicy(rules) {
+            val chromeStatus = owner.applyManagedChrome(rules) { service.deviceCredential() == device && owner.isDeviceOwner() }
+            val appsApplied = owner.applyRemoteAppPolicy(rules) {
                 currentCoroutineContext().ensureActive()
                 check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
             }
+            appsApplied && chromeStatus.accepts(rules)
         }
     }
 
     private suspend fun synchronize(context: Context, renewSession: Boolean): PolicySync {
         val owner = DeviceOwnerManager(context)
         val service = MdmService(context)
-        val device = service.deviceCredential() ?: return PolicySync.NotEnrolled
         if (!owner.isDeviceOwner()) return PolicySync.NotEnrolled
+        val device = service.deviceCredential() ?: run {
+            owner.closeManagedChrome()
+            return PolicySync.NotEnrolled
+        }
         if (!InternetReachability.hasInternetRoute(context)) return cachedForReader(context, device)
         return try {
             if (renewSession) AppAccountService(context).validateSession()
@@ -350,12 +369,16 @@ internal object RemoteDevicePolicy {
             val diagnostics = PolicyApplyDiagnostics()
             val protectionIssues = PolicyProtectionCheck.inspect(context)
             protectionIssues.forEach(diagnostics::record)
-            val applied = owner.applyRemoteAppPolicy(policy, reportIssue = diagnostics::record) {
+            val chromeStatus = owner.applyManagedChrome(policy) {
+                service.deviceCredential() == device && owner.isDeviceOwner()
+            }
+            val appsApplied = owner.applyRemoteAppPolicy(policy, reportIssue = diagnostics::record) {
                 currentCoroutineContext().ensureActive()
                 check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
             }
             currentCoroutineContext().ensureActive()
             check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
+            val applied = appsApplied && chromeStatus.accepts(policy)
             // Only base rules may be persisted before the server confirms the same revision.
             val credential = credentialHash(device.second)
             latest = null
@@ -369,7 +392,7 @@ internal object RemoteDevicePolicy {
             if (!stored) diagnostics.record(PolicyApplyIssue("local_cache_failed"))
             val report = try {
                 service.reportPolicy(device, policy.revision,
-                    applied && stored && protectionIssues.isEmpty(), diagnostics.toJson())
+                    applied && stored && protectionIssues.isEmpty(), diagnostics.toJson(), chromeStatus)
             } catch (error: Exception) {
                 if (error is CancellationException || error.message == "APP_ACCESS_DENIED" ||
                     error.message == "SESSION_CHANGED" || error.message == "SESSION_EXPIRED" ||
@@ -379,6 +402,9 @@ internal object RemoteDevicePolicy {
             if (!stored) return PolicySync.Unavailable
             currentCoroutineContext().ensureActive()
             check(service.deviceCredential() == device && owner.isDeviceOwner()) { "SESSION_CHANGED" }
+            if (policy.managedChromeEnabled && report != null && (report.revision != policy.revision || !report.managedChromeEnabled || !report.webEnabled)) {
+                owner.closeManagedChrome()
+            }
             val confirmed = report?.takeIf { it.revision == policy.revision }
             val accepted = confirmed ?: (report?.takeIf { it.revision > policy.revision } ?: policy)
                 .copy(temporarySites = emptyMap())
@@ -399,6 +425,7 @@ internal object RemoteDevicePolicy {
         } catch (error: Exception) {
             when (error.message) {
                 "APP_ACCESS_DENIED", "SESSION_EXPIRED", "SIGN_IN_REQUIRED" -> {
+                    if (service.deviceCredential() == device) owner.closeManagedChrome()
                     forgetConfirmed(context, device)
                     PolicySync.Denied
                 }

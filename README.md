@@ -6,6 +6,17 @@ Plateforme de gestion d'appareils Android filtrés. Ce dépôt contient l'app An
 
 YiDream ouvre les onglets Accueil, Boutique, Sites et Réglages pour gérer les applications et les demandes de sites. Les informations de version et d’utilisation se trouvent dans Réglages. Le launcher musical est un projet distinct : [YZ MDM](https://github.com/YiDreamKosher/YZ-MDM). YiDream ne remplace pas l’écran d’accueil Android.
 
+## Sites in Chrome on Android
+
+The administrator selects a device in YiDream Suite and enables its web section. With managed Chrome enabled, the Sites tab launches the installed Google Chrome browser. Chrome 86 or newer and a separate Android System WebView provider are required. The choice is per device. MP3 starts with its web section disabled.
+
+* **Approved sites** allows permanent HTTPS domain approvals and their subdomains. A time-limited approval opens in the YiDream reader so its expiry can be enforced.
+* **Family** lets users browse HTTPS sites using Cloudflare Families encrypted DNS. Chrome blocks known adult and malicious domains through that resolver. YouTube is blocked until the administrator allows `youtube.com` for the device. Exact exceptions for related domains are retained. The app does not open a blocked site in the reader.
+
+The family resolver receives the domain names Chrome looks up. These rules apply to Chrome browsing. Individual images, videos on allowed sites and traffic from other apps are outside their scope. No VPN is installed.
+
+Android reports whether it saved the managed settings and made Chrome available. To verify actual browsing on a provisioned phone, inspect `chrome://policy`, try an allowed site, the harmless [Cloudflare category test](https://nudity.testcategory.com/), and YouTube. Verify an administrator change on the same phone after synchronization.
+
 ## Android app profiles (v6.4.0, Android version code 23)
 
 During USB setup in YiDream Suite, select MP3 or Qin and review the allowed applications. Qin includes the MP3 selection plus Waze and Kosher Scan. The administrator can include additional installed apps per device and use the device record to manage compatible apps remotely.

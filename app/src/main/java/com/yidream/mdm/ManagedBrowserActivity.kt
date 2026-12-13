@@ -25,7 +25,7 @@ import java.io.ByteArrayInputStream
 import java.net.URI
 import java.time.Duration
 
-/** This activity has no exported entry point and cannot access pages outside the device's allowlist. */
+/** This internal activity checks the device's site policy before loading each page. */
 class ManagedBrowserActivity : AppCompatActivity() {
     private lateinit var address: EditText
     private lateinit var open: Button
@@ -131,7 +131,7 @@ class ManagedBrowserActivity : AppCompatActivity() {
     }
 
     private fun acceptPolicy(accepted: DevicePolicy, leaseDeadline: Long? = null): Boolean {
-        if (!accepted.webEnabled) {
+        if (!accepted.webEnabled || (accepted.managedChromeEnabled && accepted.chromeFamily)) {
             discardPolicy()
             finish()
             return false

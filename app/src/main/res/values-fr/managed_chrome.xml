@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="managed_sites_open_chrome">Ouvrir dans Chrome</string>
+    <string name="managed_chrome_approved">Chrome ouvre les sites autorisés pour ce téléphone. Les accès temporaires utilisent le lecteur YiDream.</string>
+    <string name="managed_chrome_family">Naviguez dans Chrome. Le DNS familial de Cloudflare filtre les domaines connus pour leur contenu adulte ou malveillant.</string>
+    <string name="managed_chrome_unavailable">Chrome est indisponible. Vérifiez son installation et la réception des réglages web sur le téléphone.</string>
+    <string name="managed_sites_open_reader">Ouvrir dans le lecteur YiDream</string>
+</resources>

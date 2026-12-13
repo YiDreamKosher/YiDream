@@ -49,16 +49,30 @@ class MdmService(context: Context) {
 
     internal suspend fun devicePolicy(device: Pair<String, String>): DevicePolicy {
         val requestStart = SystemClock.elapsedRealtime()
-        val result = rpc("yd_get_device_policy_v2", policyCredential(device)).getJSONObject(0)
-        return DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
+        return try {
+            val result = rpc("yd_get_device_policy_v4", policyCredential(device)).getJSONObject(0)
+            DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
+        } catch (_: MissingRpc) {
+            val result = rpc("yd_get_device_policy_v2", policyCredential(device)).getJSONObject(0)
+            DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart, acceptsManagedChrome = false)
+        }
     }
 
+    private class MissingRpc : IllegalStateException("SERVICE_NOT_READY")
+
     internal suspend fun reportPolicy(device: Pair<String, String>, revision: Long, applied: Boolean,
-                                     diagnostics: JSONObject? = null): DevicePolicy {
+                                     diagnostics: JSONObject, chromeStatus: ManagedChromeStatus): DevicePolicy {
         val requestStart = SystemClock.elapsedRealtime()
-        val result = PolicyReportProtocol.send(revision, applied, diagnostics,
-            credential = { policyCredential(device) }, request = { name, body -> rpc(name, body) }).getJSONObject(0)
-        return DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
+        return try {
+            val result = rpc("yd_report_device_policy_v4", policyCredential(device)
+                .put("policy_revision", revision).put("applied", applied)
+                .put("diagnostics", diagnostics).put("chrome_status", chromeStatus.wireValue)).getJSONObject(0)
+            DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart)
+        } catch (_: MissingRpc) {
+            val result = PolicyReportProtocol.send(revision, applied, diagnostics,
+                credential = { policyCredential(device) }, request = { name, body -> rpc(name, body) }).getJSONObject(0)
+            DevicePolicy.parse(result, requireWindows = true, elapsedAtFetch = requestStart, acceptsManagedChrome = false)
+        }
     }
 
     internal suspend fun reportApps(device: Pair<String, String>, revision: Long,
@@ -102,17 +116,17 @@ class MdmService(context: Context) {
             val status = connection.responseCode
             if (status !in 200..299) {
                 val errorResponse = connection.errorStream?.bufferedReader()?.use { reader ->
-                    val buffer = CharArray(512)
-                    val length = reader.read(buffer)
-                    if (length < 0) "" else String(buffer, 0, length)
+                    reader.readTextBounded(4096)
                 }
-                val reason = runCatching { JSONObject(errorResponse.orEmpty()).optString("message") }.getOrNull()
+                val details = runCatching { JSONObject(errorResponse.orEmpty()) }.getOrNull()
+                val reason = details?.optString("message")
+                if (status == 404 && details?.optString("code") == "PGRST202") throw MissingRpc()
                 error(when {
                     reason in setOf("INVALID_APP_REQUEST", "INVALID_SITE_REQUEST", "INVALID_SITE_WINDOW",
                         "SITE_WINDOW_EXPIRED", "SITE_REQUEST_LIMIT", "APP_REQUEST_LIMIT", "REQUESTS_DISABLED") ->
                         requireNotNull(reason)
                     status == 401 || status == 403 || reason == "APP_ACCESS_DENIED" -> "APP_ACCESS_DENIED"
-                    status == 404 -> "SERVICE_NOT_READY"
+                    status == 404 -> "SERVICE_ERROR"
                     status == 429 || status >= 500 -> "SERVICE_UNAVAILABLE"
                     else -> "SERVICE_ERROR"
                 })
@@ -135,6 +149,17 @@ class MdmService(context: Context) {
                 else -> JSONArray().put(JSONObject(text))
             }
         } finally { connection.disconnect() }
+    }
+
+    private fun java.io.Reader.readTextBounded(limit: Int): String {
+        val chars = CharArray(limit)
+        var used = 0
+        while (used < limit) {
+            val count = read(chars, used, limit - used)
+            if (count <= 0) break
+            used += count
+        }
+        return String(chars, 0, used)
     }
 
     companion object {

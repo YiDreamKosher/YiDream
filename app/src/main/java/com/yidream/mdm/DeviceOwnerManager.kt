@@ -64,6 +64,7 @@ class DeviceOwnerManager(private val context: Context) {
         "com.bbk.appstore", "com.vivo.appstore", "org.fdroid.fdroid", "com.aurora.store"
     )
     private val lockdownPreferences get() = context.getSharedPreferences("yidream_installation_lock", Context.MODE_PRIVATE)
+    private val chromePreferences get() = context.getSharedPreferences("yidream_managed_chrome", Context.MODE_PRIVATE)
     private val usbProfilePreferences get() = context.getSharedPreferences("yidream_usb_app_profile", Context.MODE_PRIVATE)
     private val remoteProfilePreferences get() = context.getSharedPreferences("yidream_managed_app_profile", Context.MODE_PRIVATE)
     private val visibilityPreferences get() = context.getSharedPreferences("yidream_app_visibility_restore", Context.MODE_PRIVATE)
@@ -144,6 +145,70 @@ class DeviceOwnerManager(private val context: Context) {
         }
     }
 
+    /** Chrome can only be opened by the dedicated managed configuration. */
+    internal fun applyManagedChrome(policy: DevicePolicy, enrollmentIsCurrent: () -> Boolean): ManagedChromeStatus =
+        synchronized(chromePolicyLock) {
+            if (!enrollmentIsCurrent() || !isDeviceOwner()) return@synchronized ManagedChromeStatus.FAILED
+            val chrome = ChromeManagedPolicy.PACKAGE_NAME
+            val previouslyManaged = chromePreferences.getBoolean(CHROME_CONFIGURED, false)
+            val supported = ChromeManagedPolicy.canManage(context)
+            if (!policy.managedChromeEnabled || !policy.webEnabled) {
+                if (previouslyManaged && chromeIsWebView()) {
+                    // Android must keep its WebView provider available. The administrator
+                    // turned off Chrome management, so release our settings without hiding it.
+                    val released = ChromeManagedPolicy.clear(context, this) &&
+                        chromePreferences.edit().remove(CHROME_CONFIGURED).commit()
+                    return@synchronized if (released) ManagedChromeStatus.UNSUPPORTED else ManagedChromeStatus.FAILED
+                }
+                val closed = when {
+                    previouslyManaged -> closeManagedChrome() && ChromeManagedPolicy.clear(context, this)
+                    !policy.webEnabled && installedApp(chrome) != null && !chromeIsWebView() -> setAppBlocked(chrome, true)
+                    else -> true
+                }
+                return@synchronized when {
+                    !closed -> ManagedChromeStatus.FAILED
+                    supported -> ManagedChromeStatus.READY
+                    else -> ManagedChromeStatus.UNSUPPORTED
+                }
+            }
+            if (policy.apps[chrome] == false || chrome in policy.videoDenials) {
+                if (!chromeIsWebView()) setAppBlocked(chrome, true)
+                return@synchronized ManagedChromeStatus.FAILED
+            }
+            if (!supported) {
+                if (!chromeIsWebView()) setAppBlocked(chrome, true)
+                return@synchronized ManagedChromeStatus.UNSUPPORTED
+            }
+            // Restart Chrome on rule changes. Keep it hidden if Android cannot store the policy.
+            if (!ChromeManagedPolicy.matches(context, this, policy) &&
+                (!setAppBlocked(chrome, true) || !ChromeManagedPolicy.apply(context, this, policy))) {
+                return@synchronized ManagedChromeStatus.FAILED
+            }
+            if (!chromePreferences.edit().putBoolean(CHROME_CONFIGURED, true).commit() ||
+                !enrollmentIsCurrent()) {
+                setAppBlocked(chrome, true)
+                return@synchronized ManagedChromeStatus.FAILED
+            }
+            if (setAppBlocked(chrome, false)) ManagedChromeStatus.ACTIVE else ManagedChromeStatus.FAILED
+        }
+
+    internal fun closeManagedChrome(): Boolean = synchronized(chromePolicyLock) {
+        if (!chromePreferences.getBoolean(CHROME_CONFIGURED, false)) return@synchronized true
+        !chromeIsWebView() && setAppBlocked(ChromeManagedPolicy.PACKAGE_NAME, true)
+    }
+
+    internal fun canOpenManagedChrome(policy: DevicePolicy): Boolean = synchronized(chromePolicyLock) {
+        val chrome = ChromeManagedPolicy.PACKAGE_NAME
+        policy.webEnabled && policy.managedChromeEnabled && policy.apps[chrome] != false && chrome !in policy.videoDenials &&
+            chromePreferences.getBoolean(CHROME_CONFIGURED, false) &&
+            ChromeManagedPolicy.matches(context, this, policy) &&
+            runCatching { !dpm.isApplicationHidden(adminComponent, chrome) }.getOrDefault(false)
+    }
+
+    private fun chromeIsWebView(): Boolean = runCatching {
+        WebView.getCurrentWebViewPackage()?.packageName == ChromeManagedPolicy.PACKAGE_NAME
+    }.getOrDefault(false)
+
     internal fun canInstallCatalogApp(packageName: String): Boolean = runCatching {
         !isInstallationChannel(packageName) &&
             (installedApp(packageName) == null || !dpm.isApplicationHidden(adminComponent, packageName))
@@ -157,9 +222,13 @@ class DeviceOwnerManager(private val context: Context) {
         val stores = installationChannels()
         val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
         val classified = policy.effectiveProfileApps != null
+        val openProfileApps = if (policy.isOpenProfile) {
+            launchablePackages() + usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty()
+        } else emptySet()
         return installed.values.filter { app ->
             DevicePolicy.validPackageName(app.packageName) && app.packageName !in protected &&
-                app.packageName !in stores && canManageApp(app, classified || app.packageName in tracked)
+                app.packageName !in stores && canManageApp(app,
+                    classified || app.packageName in tracked || app.packageName in openProfileApps)
         }.mapTo(mutableSetOf()) { it.packageName }
     }
 
@@ -167,7 +236,8 @@ class DeviceOwnerManager(private val context: Context) {
         listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER).flatMap { category ->
             val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
             @Suppress("DEPRECATION")
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            context.packageManager.queryIntentActivities(intent,
+                PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_UNINSTALLED_PACKAGES)
                 .map { it.activityInfo.packageName }
         }.toSet()
 
@@ -194,13 +264,20 @@ class DeviceOwnerManager(private val context: Context) {
         val stores = installationChannels()
         val tracked = remoteProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().toMutableSet()
         val visibilityTracked = visibilityPreferences.getStringSet("hidden", emptySet()).orEmpty()
-        val candidates = if (baseline == null) policy.apps.keys + tracked
+        val usbHidden = if (policy.isOpenProfile) {
+            usbProfilePreferences.getStringSet("hidden", emptySet()).orEmpty().toMutableSet()
+        } else mutableSetOf()
+        val candidates = if (baseline == null) policy.apps.keys + tracked + usbHidden
             else inventory.launchable + inventory.thirdParty + inventory.videos +
                 DeviceAppProfile.qinPackages + baseline + policy.apps.keys + tracked + visibilityTracked
         var applied = true
         fun persist() = remoteProfilePreferences.edit().putStringSet("hidden", tracked.toSet()).commit()
+        val dedicatedChrome = policy.managedChromeEnabled || !policy.webEnabled ||
+            chromePreferences.getBoolean(CHROME_CONFIGURED, false)
         for (name in candidates) {
             ensureCurrent()
+            // Only the dedicated managed-browser policy may open Chrome, including on MP3.
+            if (name == ChromeManagedPolicy.PACKAGE_NAME && dedicatedChrome) continue
             val explicit = policy.apps[name]
             if (!DevicePolicy.validPackageName(name) || name in protected) {
                 // Phone/SMS and other essential components are intentionally retained.
@@ -223,7 +300,9 @@ class DeviceOwnerManager(private val context: Context) {
                 }
                 continue
             }
-            if (!canManageApp(app, baseline != null || name in tracked)) {
+            val profileManaged = baseline != null || name in tracked ||
+                (policy.isOpenProfile && (name in usbHidden || name in inventory.launchable))
+            if (!canManageApp(app, profileManaged)) {
                 if (explicit != null) {
                     reportIssue(PolicyApplyIssue("unmanaged_package_conflict", name))
                     applied = false
@@ -255,13 +334,19 @@ class DeviceOwnerManager(private val context: Context) {
                     }
                     applied = false
                 }
-            } else if (allowed && (explicit == true || name in tracked || name in visibilityTracked)) {
+            } else if (allowed && (explicit == true || name in tracked || name in visibilityTracked || name in usbHidden)) {
                 if (hidden && !setAppBlocked(name, false)) {
                     reportIssue(PolicyApplyIssue("restore_refused", name))
                     applied = false
-                } else if (tracked.remove(name) && !persist()) {
-                    reportIssue(PolicyApplyIssue("local_cache_failed", name))
-                    applied = false
+                } else {
+                    if (tracked.remove(name) && !persist()) {
+                        reportIssue(PolicyApplyIssue("local_cache_failed", name))
+                        applied = false
+                    }
+                    if (usbHidden.remove(name) && !usbProfilePreferences.edit().putStringSet("hidden", usbHidden.toSet()).commit()) {
+                        reportIssue(PolicyApplyIssue("local_cache_failed", name))
+                        applied = false
+                    }
                 }
             }
         }
@@ -511,6 +596,11 @@ class DeviceOwnerManager(private val context: Context) {
         return ready
     }
 
+    internal fun removeManagement() = synchronized(chromePolicyLock) {
+        removeBaseRestrictions()
+        dpm.clearDeviceOwnerApp(context.packageName)
+    }
+
     private fun blockUnknownSources(): Boolean {
         val restrictions = requireNotNull(users)
         val sources = baseRestrictions.filter {
@@ -548,5 +638,16 @@ class DeviceOwnerManager(private val context: Context) {
         visibilityPreferences.edit().putStringSet("hidden", stillHidden).commit()
         ManagedApplicationPermissions(context).restore()
         lockdownPreferences.edit().clear().apply()
+        synchronized(chromePolicyLock) {
+            if (chromePreferences.getBoolean(CHROME_CONFIGURED, false) || ChromeRestrictionBaseline.trackedKeys(context).isNotEmpty()) {
+                check(ChromeManagedPolicy.clear(context, this))
+                chromePreferences.edit().clear().apply()
+            }
+        }
+    }
+
+    private companion object {
+        const val CHROME_CONFIGURED = "policy_configured"
+        val chromePolicyLock = Any()
     }
 }

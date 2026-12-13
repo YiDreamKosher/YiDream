@@ -314,6 +314,31 @@ class DesignPreservationTest {
         catalog.renderAppCard(app("CalJ", "net.calj.android", "Calendrier juif, fêtes et horaires.", false), true)
     }
 
+    @Test fun familyPolicyNeverRendersAReaderShortcutForBlockedTemporaryGrants() {
+        val content = activity.findViewById<LinearLayout>(R.id.sitesContent)
+        val portal = MdmPortalController(activity)
+        val serverRow = JSONObject("""{
+            "revision":7,"apps":{},"sites":{"youtube.com":false},
+            "temporary_sites":{"youtube.com":"2030-01-02T00:00:00Z"},
+            "server_time":"2030-01-01T00:00:00Z","web_enabled":true,"device_profile":"open",
+            "managed_chrome":{"enabled":true,"mode":"family"}
+        }""")
+        val item = JSONObject().put("site_url", "https://youtube.com/watch")
+            .put("status", "approved").put("allowed_until", "2030-01-02T00:00:00Z")
+        fun actions(json: JSONObject): List<String> {
+            content.removeAllViews()
+            val policy = DevicePolicy.parse(json, requireWindows = true)
+            portal.renderSiteRequest(item, "Approved", policy, chromeAvailable = true)
+            return descendants(content).filterIsInstance<Button>().map { it.text.toString() }
+        }
+        assertTrue(actions(serverRow).isEmpty())
+        serverRow.getJSONObject("sites").put("youtube.com", true)
+        assertEquals(listOf(activity.getString(R.string.managed_sites_open_chrome)), actions(serverRow))
+        serverRow.getJSONObject("sites").put("youtube.com", false)
+        serverRow.getJSONObject("managed_chrome").put("mode", "approved")
+        assertEquals(listOf(activity.getString(R.string.managed_sites_open_reader)), actions(serverRow))
+    }
+
     private fun showWebsiteStatusFixtures() {
         val content = activity.findViewById<LinearLayout>(R.id.sitesContent)
         // Keep the real page title and explanation. Replace only the unpaired fixture

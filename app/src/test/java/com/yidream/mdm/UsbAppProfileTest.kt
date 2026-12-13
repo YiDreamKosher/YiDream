@@ -17,17 +17,20 @@ class UsbAppProfileTest {
         assertNull(UsbAppProfile.parse(JSONObject("""{"extra_packages":["com.example.app"]}""")))
     }
 
-    @Test fun acceptsOnlyTheTwoProfilesAndBoundedPackageIds() {
+    @Test fun acceptsKnownProfilesAndOnlyBoundedPackageIdsForAnAllowlist() {
         val packages = JSONArray(listOf("com.waze", "com.example.notes", "com.example.notes"))
-        for (type in UsbAppProfileType.entries) {
+        for (type in listOf(UsbAppProfileType.MP3, UsbAppProfileType.QIN)) {
             val config = JSONObject().put("app_profile", type.value).put("allowed_packages", packages)
             assertEquals(UsbAppProfile(type, setOf("com.waze", "com.example.notes")), UsbAppProfile.parse(config))
         }
 
+        val open = JSONObject().put("app_profile", "open").put("allowed_packages", JSONArray())
+        assertEquals(UsbAppProfile(UsbAppProfileType.OPEN, emptySet()), UsbAppProfile.parse(open))
         val oversized = JSONArray((0..100).map { "com.example.app$it" })
         val invalid = listOf(
             JSONObject().put("allowed_packages", packages),
             JSONObject().put("app_profile", "other").put("allowed_packages", packages),
+            JSONObject().put("app_profile", "open").put("allowed_packages", packages),
             JSONObject().put("app_profile", "mp3"),
             JSONObject().put("app_profile", "mp3").put("allowed_packages", JSONArray(listOf("invalid package"))),
             JSONObject().put("app_profile", "mp3").put("allowed_packages", oversized)
