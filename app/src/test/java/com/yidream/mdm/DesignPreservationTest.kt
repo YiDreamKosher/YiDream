@@ -325,11 +325,11 @@ class DesignPreservationTest {
         }""")
         val item = JSONObject().put("site_url", "https://youtube.com/watch")
             .put("status", "approved").put("allowed_until", "2030-01-02T00:00:00Z")
-        fun actions(json: JSONObject): List<CharSequence> {
+        fun actions(json: JSONObject): List<String> {
             content.removeAllViews()
             val policy = DevicePolicy.parse(json, requireWindows = true)
             portal.renderSiteRequest(item, "Approved", policy, chromeAvailable = true)
-            return descendants(content).filterIsInstance<Button>().map { it.text }
+            return descendants(content).filterIsInstance<Button>().map { it.text.toString() }
         }
         assertTrue(actions(serverRow).isEmpty())
         serverRow.getJSONObject("sites").put("youtube.com", true)

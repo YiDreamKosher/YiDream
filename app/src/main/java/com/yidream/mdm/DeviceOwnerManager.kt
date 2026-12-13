@@ -153,6 +153,13 @@ class DeviceOwnerManager(private val context: Context) {
             val previouslyManaged = chromePreferences.getBoolean(CHROME_CONFIGURED, false)
             val supported = ChromeManagedPolicy.canManage(context)
             if (!policy.managedChromeEnabled || !policy.webEnabled) {
+                if (previouslyManaged && chromeIsWebView()) {
+                    // Android must keep its WebView provider available. The administrator
+                    // turned off Chrome management, so release our settings without hiding it.
+                    val released = ChromeManagedPolicy.clear(context, this) &&
+                        chromePreferences.edit().remove(CHROME_CONFIGURED).commit()
+                    return@synchronized if (released) ManagedChromeStatus.UNSUPPORTED else ManagedChromeStatus.FAILED
+                }
                 val closed = when {
                     previouslyManaged -> closeManagedChrome() && ChromeManagedPolicy.clear(context, this)
                     !policy.webEnabled && installedApp(chrome) != null && !chromeIsWebView() -> setAppBlocked(chrome, true)

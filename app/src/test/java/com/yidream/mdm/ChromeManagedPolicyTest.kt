@@ -222,6 +222,27 @@ class ChromeManagedPolicyTest {
         assertFalse(owner.canOpenManagedChrome(policy))
     }
 
+    @Test fun turningOffChromeRestoresItsSettingsEvenIfItBecameTheSystemWebView() {
+        val owner = configureOwner()
+        val chromePackage = installChrome()
+        val original = Bundle().apply { putString("DnsOverHttpsMode", "automatic") }
+        owner.dpm.setApplicationRestrictions(owner.adminComponent, chrome, original)
+        val policy = DevicePolicy(4, emptyMap(), emptyMap(), managedChromeEnabled = true, chromeFamily = true)
+        assertEquals(ManagedChromeStatus.ACTIVE, owner.applyManagedChrome(policy) { true })
+        ShadowWebView.setCurrentWebViewPackage(chromePackage)
+        try {
+            val off = policy.copy(managedChromeEnabled = false)
+            assertEquals(ManagedChromeStatus.UNSUPPORTED, owner.applyManagedChrome(off) { true })
+            assertEquals(setOf("DnsOverHttpsMode"), restrictions(owner).keySet())
+            assertEquals("automatic", restrictions(owner).getString("DnsOverHttpsMode"))
+            assertTrue(ChromeRestrictionBaseline.trackedKeys(context).isEmpty())
+            assertFalse(owner.isAppBlocked(chrome))
+            assertTrue(owner.closeManagedChrome())
+        } finally {
+            ShadowWebView.setCurrentWebViewPackage(null)
+        }
+    }
+
     private fun configureOwner(): DeviceOwnerManager = DeviceOwnerManager(context).also { owner ->
         shadowOf(owner.dpm).setDeviceOwner(owner.adminComponent)
     }
