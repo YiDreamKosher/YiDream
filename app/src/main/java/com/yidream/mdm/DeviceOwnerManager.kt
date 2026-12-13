@@ -154,7 +154,7 @@ class DeviceOwnerManager(private val context: Context) {
             val supported = ChromeManagedPolicy.canManage(context)
             if (!policy.managedChromeEnabled || !policy.webEnabled) {
                 val closed = when {
-                    previouslyManaged -> closeManagedChrome()
+                    previouslyManaged -> closeManagedChrome() && ChromeManagedPolicy.clear(context, this)
                     !policy.webEnabled && installedApp(chrome) != null && !chromeIsWebView() -> setAppBlocked(chrome, true)
                     else -> true
                 }

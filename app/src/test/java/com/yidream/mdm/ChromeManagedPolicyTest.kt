@@ -117,6 +117,7 @@ class ChromeManagedPolicyTest {
         assertEquals(ManagedChromeStatus.READY, owner.applyManagedChrome(disabled) { true })
         assertFalse(owner.canOpenManagedChrome(disabled))
         assertTrue(owner.isAppBlocked(chrome))
+        assertTrue(ChromeRestrictionBaseline.trackedKeys(context).isEmpty())
         assertEquals(ManagedChromeStatus.ACTIVE, owner.applyManagedChrome(policy) { true })
         assertTrue(owner.closeManagedChrome())
         assertFalse(owner.canOpenManagedChrome(policy))
