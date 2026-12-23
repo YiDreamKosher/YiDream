@@ -27,4 +27,9 @@
     <string name="account_device_id">מיטל־אידענטיפֿיקאַציע: %1$s</string>
     <string name="account_copy_device_id">קאָפּירן דעם דיווייס־אידענטיפֿיקאַטאָר</string>
     <string name="account_reactivate">אַרײַנשרײַבן אַן אַקטיוויזירונג־קאָד</string>
+    <string name="account_pin_label">אַקטיוויזירונג־PIN</string>
+    <string name="account_pin_note">שרײַבט אַרײַן די זעקס ציפֿערן פֿון YiDream Suite.</string>
+    <string name="account_pin_invalid">אומריכטיקער PIN. קאָנטראָלירט די זעקס ציפֿערן.</string>
+    <string name="account_pin_expired">דער PIN איז אויסגעגאַנגען אָדער צו פֿיל פּרוּוון. בעט דעם אַדמיניסטראַטאָר פֿאַר אַ נײַעם קאָד.</string>
+    <string name="account_activation_not_saved">די אַקטיוויזירונג איז באַשטעטיקט אָבער Android האָט נישט געקענט אויפֿהיטן די זיכערע סעסיע. קאָנטאַקטירט דעם אַדמיניסטראַטאָר.</string>
 </resources>

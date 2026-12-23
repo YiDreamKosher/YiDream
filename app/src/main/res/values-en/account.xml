@@ -27,4 +27,9 @@
     <string name="account_device_id">Device ID: %1$s</string>
     <string name="account_copy_device_id">Copy device ID</string>
     <string name="account_reactivate">Enter an activation code</string>
+    <string name="account_pin_label">Activation PIN</string>
+    <string name="account_pin_note">Enter the six-digit PIN shown in YiDream Suite.</string>
+    <string name="account_pin_invalid">Incorrect PIN. Check the six digits.</string>
+    <string name="account_pin_expired">PIN expired or too many attempts. Ask the administrator for a new code.</string>
+    <string name="account_activation_not_saved">Activation was accepted, but Android could not save the secure session. Contact your administrator.</string>
 </resources>
