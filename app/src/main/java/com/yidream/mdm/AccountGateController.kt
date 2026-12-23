@@ -3,6 +3,9 @@ package com.yidream.mdm
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.text.InputFilter
+import android.text.InputType
+import com.google.android.material.textfield.TextInputLayout
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -28,12 +31,14 @@ internal class AccountGateController(
     private var activation: Job? = null
     private var foreground = false
     private var reactivationPrompt = false
+    private var pinHandoff: UsbActivation.Handoff? = null
     private var validationGeneration = 0L
     private fun <T : View> view(id: Int): T = activity.findViewById(id)
     private val code get() = view<EditText>(R.id.accountCode)
 
     fun showLogin(message: Int? = null, suppliedCode: String? = null) {
         task?.cancel()
+        retirePin()
         reactivationPrompt = false
         setAccountScreen()
         code.setText(suppliedCode.orEmpty())
@@ -50,20 +55,46 @@ internal class AccountGateController(
         reactivationPrompt = true
     }
 
-    fun resume(usbCode: String?) {
+    fun resume(usbCode: UsbActivation.Handoff?) {
         foreground = true
         if (activation?.isActive == true) return
-        if (usbCode != null) {
+        if (usbCode?.pin != null) {
+            if (pinHandoff !== usbCode) showPin(usbCode)
+        } else if (usbCode != null) {
             val replacingAccount = client.hasSession
-            showLogin(suppliedCode = usbCode)
+            showLogin(suppliedCode = usbCode.code)
             if (replacingAccount) {
                 reactivationPrompt = true
                 showMessage(activity.getString(R.string.account_replace_prompt), false)
             } else {
                 activate()
             }
+        } else if (pinHandoff?.expired() == true) {
+            showLogin(R.string.account_pin_expired)
         } else if (client.hasSession && !reactivationPrompt) {
             checkSession()
+        }
+    }
+
+    private fun retirePin() {
+        pinHandoff?.let { UsbActivation.finish(it) }
+        pinHandoff = null
+    }
+
+    private fun showPin(handoff: UsbActivation.Handoff) {
+        task?.cancel()
+        retirePin()
+        pinHandoff = handoff
+        reactivationPrompt = true
+        setAccountScreen()
+        code.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        code.filters = arrayOf(InputFilter.LengthFilter(6))
+        view<TextInputLayout>(R.id.accountCodeLayout).hint = activity.getString(R.string.account_pin_label)
+        view<TextView>(R.id.accountCodeNote).setText(R.string.account_pin_note)
+        view<Button>(R.id.accountContinue).setOnClickListener { activate() }
+        view<Button>(R.id.accountKeep).apply {
+            visibility = if (client.hasSession) View.VISIBLE else View.GONE
+            setOnClickListener { checkSession() }
         }
     }
 
@@ -75,6 +106,7 @@ internal class AccountGateController(
     private fun checkSession() {
         // Cancelling a previous network check can finish after its replacement has started.
         val generation = ++validationGeneration
+        retirePin()
         task?.cancel()
         reactivationPrompt = false
         setCheckingScreen()
@@ -105,7 +137,20 @@ internal class AccountGateController(
 
     private fun activate() {
         if (activation?.isActive == true) return
-        val normalized = try {
+        val handoff = pinHandoff
+        val normalized = if (handoff != null) {
+            if (handoff.expired()) {
+                showLogin(R.string.account_pin_expired)
+                return
+            }
+            if (!handoff.match(code.text.toString())) {
+                if (handoff.exhausted()) showLogin(R.string.account_pin_expired)
+                else code.error = activity.getString(R.string.account_pin_invalid)
+                return
+            }
+            retirePin()
+            handoff.code
+        } else try {
             AccountInput.administratorCode(code.text.toString())
         } catch (_: IllegalArgumentException) {
             code.error = activity.getString(R.string.account_invalid_admin_code)
@@ -126,6 +171,9 @@ internal class AccountGateController(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                if (handoff != null || error is ActivationCompletionException) {
+                    showLogin()
+                }
                 showMessage(errorMessage(error), true)
             } finally {
                 activity.findViewById<EditText>(R.id.accountCode)?.isEnabled = true
@@ -165,6 +213,7 @@ internal class AccountGateController(
     }
 
     private fun errorMessage(error: Exception): String = activity.getString(when {
+        error is ActivationCompletionException -> R.string.account_activation_not_saved
         error is AccountRequestException && error.status == 429 -> R.string.account_rate_limit
         error is AccountRequestException && error.status == 404 -> R.string.account_service_pending
         error is AccountRequestException && error.status in listOf(400, 401, 403) -> R.string.account_code_refused

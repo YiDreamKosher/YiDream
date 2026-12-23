@@ -140,6 +140,41 @@ class AccountGateTest {
         assertEquals(1, fake.activations)
     }
 
+    @Test fun pinHandoffRequiresTheSixDigitsBeforeRedeemingTheLongToken() {
+        UsbActivation.offer("A".repeat(32), "013579")
+        launch()
+        assertEquals(0, fake.activations)
+        assertNull(activity.findViewById<View>(R.id.pageHome))
+        activity.findViewById<EditText>(R.id.accountCode).setText("999999")
+        activity.findViewById<Button>(R.id.accountContinue).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, fake.activations)
+        controller.pause().resume()
+        activity.findViewById<EditText>(R.id.accountCode).setText("013579")
+        activity.findViewById<Button>(R.id.accountContinue).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, fake.activations)
+        assertNotNull(activity.findViewById<View>(R.id.pageHome))
+        controller.pause().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, fake.activations)
+    }
+
+    @Test fun pinHandoffStopsAfterFiveIncorrectAttempts() {
+        UsbActivation.offer("A".repeat(32), "013579")
+        launch()
+        repeat(5) {
+            activity.findViewById<EditText>(R.id.accountCode).setText("999999")
+            activity.findViewById<Button>(R.id.accountContinue).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        activity.findViewById<EditText>(R.id.accountCode).setText("013579")
+        activity.findViewById<Button>(R.id.accountContinue).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, fake.activations)
+        assertNull(activity.findViewById<View>(R.id.pageHome))
+    }
+
     @Test fun usbHandoffDoesNotReplaceAnExistingSessionWithoutConfirmation() {
         fake.savedSession = true
         UsbActivation.offer("A".repeat(32))

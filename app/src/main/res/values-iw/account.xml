@@ -27,4 +27,9 @@
     <string name="account_device_id">מזהה מכשיר: %1$s</string>
     <string name="account_copy_device_id">העתקת מזהה המכשיר</string>
     <string name="account_reactivate">הזנת קוד הפעלה</string>
+    <string name="account_pin_label">קוד PIN להפעלה</string>
+    <string name="account_pin_note">הזינו את שש הספרות שמופיעות ב־YiDream Suite.</string>
+    <string name="account_pin_invalid">קוד שגוי. בדקו את שש הספרות.</string>
+    <string name="account_pin_expired">הקוד פג או שנעשו יותר מדי ניסיונות. בקשו קוד חדש מהמנהל.</string>
+    <string name="account_activation_not_saved">ההפעלה אושרה אך Android לא הצליח לשמור את ההפעלה המאובטחת. פנו למנהל.</string>
 </resources>

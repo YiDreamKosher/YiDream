@@ -122,6 +122,7 @@ internal class AppSessionStore(
 }
 
 internal class AccountRequestException(val status: Int, val reason: String) : Exception(reason)
+internal class ActivationCompletionException(cause: Throwable) : Exception("ACTIVATION_NOT_SAVED", cause)
 
 internal class AppAccountService(private val context: Context) : AppAccountClient {
     private val store = AppSessionStore(context)
@@ -135,19 +136,26 @@ internal class AppAccountService(private val context: Context) : AppAccountClien
             sessionLock.withLock {
                 val result = request("/rest/v1/rpc/yd_redeem_app_activation",
                     JSONObject().put("account_code", normalized))
-                val access = AppAccess.fromJson(result)
-                val appToken = result.getString("app_token")
-                val deviceToken = result.getString("token")
-                val expiresAt = result.getString("expires_at")
-                check(access.deviceId != null && appToken.matches(TOKEN_FORMAT) &&
-                    deviceToken.matches(TOKEN_FORMAT) && Instant.parse(expiresAt).isAfter(Instant.now())) {
-                    "INVALID_SESSION"
+                try {
+                    val access = AppAccess.fromJson(result)
+                    val appToken = result.getString("app_token")
+                    val deviceToken = result.getString("token")
+                    val expiresAt = result.getString("expires_at")
+                    check(access.deviceId != null && appToken.matches(TOKEN_FORMAT) &&
+                        deviceToken.matches(TOKEN_FORMAT) && Instant.parse(expiresAt).isAfter(Instant.now())) {
+                        "INVALID_SESSION"
+                    }
+                    val session = JSONObject().put("kind", "code").put("app_token", appToken)
+                        .put("expires_at", expiresAt).put("device_id", access.deviceId).put("device_token", deviceToken)
+                    store.write(OfflineAccountLease.confirm(context, session, access))
+                    check(store.read()?.optString("app_token") == appToken) { "SESSION_STORAGE_FAILED" }
+                    context.getSharedPreferences("yidream_device_portal", Context.MODE_PRIVATE).edit().clear().commit()
+                    access
+                } catch (error: Exception) {
+                    // The server already consumed the one-time token; do not present this as a network error.
+                    android.util.Log.w("YiDreamActivation", "Activation response could not be saved: " + error.javaClass.simpleName)
+                    throw ActivationCompletionException(error)
                 }
-                val session = JSONObject().put("kind", "code").put("app_token", appToken)
-                    .put("expires_at", expiresAt).put("device_id", access.deviceId).put("device_token", deviceToken)
-                store.write(OfflineAccountLease.confirm(context, session, access))
-                context.getSharedPreferences("yidream_device_portal", Context.MODE_PRIVATE).edit().clear().commit()
-                access
             }
         }
     }
